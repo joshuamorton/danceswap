@@ -539,7 +539,7 @@
           applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
             [
               'molinete-front-ccw', 'molinete-side-ccw', 'molinete-back-ccw',
-              ['pivot-reverse-left', 1],
+              ['pivot-reverse-left', 2],
               'molinete-back-cw', 'molinete-side-cw', 'molinete-front-cw', 'molinete-side-cw',
               'molinete-side-ccw',
             ]);
@@ -746,7 +746,10 @@
 
     function transformSkeleton(skel, fn) {
       const out = {};
-      for (const k of Object.keys(skel)) out[k] = fn(skel[k]);
+      for (const k of Object.keys(skel)) {
+        if (k === '_meta') continue;
+        out[k] = fn(skel[k]);
+      }
       return out;
     }
 
@@ -763,7 +766,7 @@
       };
     }
 
-    function buildDancerSkeleton(origin, hipYaw, chestYaw, height, weightSide, opts) {
+    function skeletonFromFeet(origin, hipYaw, chestYaw, height, lf, rf, cross = 0) {
       const hipH = height * 0.52, shH = height * 0.82, headH = height * 0.94;
       const pelvis = add3(origin, [0, hipH, 0]);
       const lHip = add3(origin, rotY([-0.12, hipH, 0], hipYaw));
@@ -772,7 +775,19 @@
       const head = add3(origin, [0, headH, 0]);
       const lSh = add3(origin, rotY([-0.21, shH, 0], chestYaw));
       const rSh = add3(origin, rotY([0.21, shH, 0], chestYaw));
+      const lFoot = add3(origin, rotY(lf, hipYaw));
+      const rFoot = add3(origin, rotY(rf, hipYaw));
+      const fwd = rotY([0, 0, 0.09], hipYaw);
+      const crossKneeOff = cross > 0.01 ? rotY([0.04 * cross, 0, 0.04 * cross], hipYaw) : [0, 0, 0];
+      const lKnee = add3(mid3(lHip, lFoot), [fwd[0] + crossKneeOff[0], 0.02 + (lf[1] > 0.1 ? 0.08 : 0), fwd[2] + crossKneeOff[2]]);
+      const rKnee = add3(mid3(rHip, rFoot), [fwd[0], 0.02 + (rf[1] > 0.1 ? 0.08 : 0), fwd[2]]);
+      return {
+        origin, pelvis, lHip, rHip, lKnee, rKnee, lFoot, rFoot, chest, head, lSh, rSh,
+        _meta: { origin, hipYaw, chestYaw, height, lf: [...lf], rf: [...rf], cross },
+      };
+    }
 
+    function buildDancerSkeleton(origin, hipYaw, chestYaw, height, weightSide, opts) {
       const sz = opts.stepZ || 0;
       const sx = opts.sideX || 0;
       const wZ = sz * 0.13;
@@ -812,13 +827,7 @@
         free[2] = lerpNum(free[2], 0.24, opts.leadBlock);
       }
 
-      const lFoot = add3(origin, rotY(lf, hipYaw));
-      const rFoot = add3(origin, rotY(rf, hipYaw));
-      const fwd = rotY([0, 0, 0.09], hipYaw);
-      const crossKneeOff = opts.cross > 0.01 ? rotY([0.04 * opts.cross, 0, 0.04 * opts.cross], hipYaw) : [0, 0, 0];
-      const lKnee = add3(mid3(lHip, lFoot), [fwd[0] + crossKneeOff[0], 0.02 + (lf[1] > 0.1 ? 0.08 : 0), fwd[2] + crossKneeOff[2]]);
-      const rKnee = add3(mid3(rHip, rFoot), [fwd[0], 0.02 + (rf[1] > 0.1 ? 0.08 : 0), fwd[2]]);
-      return { origin, pelvis, lHip, rHip, lKnee, rKnee, lFoot, rFoot, chest, head, lSh, rSh };
+      return skeletonFromFeet(origin, hipYaw, chestYaw, height, lf, rf, opts.cross || 0);
     }
 
     function buildCoupleFrame(pose, motion = 'stop', worldX = 0, worldZ = 0, worldYaw = 0, orbitPivot = null, moveName = '') {
@@ -878,11 +887,29 @@
     }
 
     function lerpSkeleton(a, b, t, weightFrom, weightTo, isTap) {
+      const arc = Math.sin(t * Math.PI);
+      // Angularly interpolate hipYaw/chestYaw whenever pivoting so hips spin cleanly instead of pinching flat
+      if (a._meta && b._meta && Math.abs(b._meta.hipYaw - a._meta.hipYaw) > 0.15) {
+        const origin = lerp3(a._meta.origin, b._meta.origin, t);
+        const hipYaw = lerpNum(a._meta.hipYaw, b._meta.hipYaw, t);
+        const chestYaw = lerpNum(a._meta.chestYaw, b._meta.chestYaw, t);
+        const lf = lerp3(a._meta.lf, b._meta.lf, t);
+        const rf = lerp3(a._meta.rf, b._meta.rf, t);
+        const cross = lerpNum(a._meta.cross, b._meta.cross, t);
+        if (weightTo !== weightFrom) {
+          if (weightTo < 0) lf[1] += arc * 0.035;
+          else rf[1] += arc * 0.035;
+        } else {
+          // On-axis pivot (no weight transfer): lift free foot slightly as it sweeps around the standing foot
+          if (weightTo < 0) rf[1] += arc * 0.03;
+          else lf[1] += arc * 0.03;
+        }
+        return skeletonFromFeet(origin, hipYaw, chestYaw, b._meta.height, lf, rf, cross);
+      }
       const out = {};
       for (const k of ['origin','pelvis','lHip','rHip','lKnee','rKnee','lFoot','rFoot','chest','head','lSh','rSh']) {
         out[k] = lerp3(a[k], b[k], t);
       }
-      const arc = Math.sin(t * Math.PI);
       if (weightTo !== weightFrom) {
         if (weightTo < 0 && dist3(a.lFoot, b.lFoot) > 0.04) {
           out.lFoot = [out.lFoot[0], out.lFoot[1] + arc * 0.035, out.lFoot[2]];
@@ -900,6 +927,17 @@
           out.lFoot = [out.lFoot[0], out.lFoot[1] + arc * 0.032, out.lFoot[2]];
           out.lKnee = [out.lKnee[0], out.lKnee[1] + arc * 0.02, out.lKnee[2]];
         }
+      }
+      if (a._meta && b._meta) {
+        out._meta = {
+          origin: out.origin,
+          hipYaw: lerpNum(a._meta.hipYaw, b._meta.hipYaw, t),
+          chestYaw: lerpNum(a._meta.chestYaw, b._meta.chestYaw, t),
+          height: b._meta.height,
+          lf: lerp3(a._meta.lf, b._meta.lf, t),
+          rf: lerp3(a._meta.rf, b._meta.rf, t),
+          cross: lerpNum(a._meta.cross, b._meta.cross, t),
+        };
       }
       return out;
     }
