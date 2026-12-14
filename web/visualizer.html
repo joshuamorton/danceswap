@@ -63,6 +63,7 @@
       <span class="text-[var(--muted-foreground)] font-medium">Presets:</span>
       <button data-preset="parallel-walk" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Parallel Walk (L fwd / F back)</button>
       <button data-preset="ocho-cortado" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Ocho Cortado</button>
+      <button data-preset="ochos" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Ochos (Loop)</button>
       <button data-preset="molinete-ccw" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Molinete (360° CCW)</button>
       <button data-preset="molinete-reverse" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Molinete + Direction Change</button>
       <button data-preset="salida" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">8-Count Salida Básica</button>
@@ -529,6 +530,9 @@
               ['forward-walk', 2],
               ['side-right', 2],
             ]);
+        } else if (p === 'ochos') {
+          applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
+            ['pivot-open-v-left', 'ocho', 'ocho', 'square-up']);
         } else if (p === 'molinete-ccw') {
           applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
             ['molinete-front-ccw', 'molinete-side-ccw', 'molinete-back-ccw', 'molinete-side-ccw']);
@@ -894,7 +898,7 @@
       const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
       const x1 = tx * cy - tz * sy, z1 = tx * sy + tz * cy;
       const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
-      const y2 = ty * cp - z1 * sp, z2 = ty * sp + z1 * cp + 4.15;
+      const y2 = ty * cp + z1 * sp, z2 = -ty * sp + z1 * cp + 4.15;
       const focal = Math.min(w, h) * 1.48;
       return { x: w * 0.5 + (x1 / z2) * focal, y: h * 0.55 - (y2 / z2) * focal, z: z2 };
     }
