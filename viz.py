@@ -110,9 +110,9 @@ def export_single_graph(key: str, style_path: Path) -> dict[str, object]:
 
     edges = []
     move_names: set[str] = set()
-    for u, v, edge_key in dg.G.edges(keys=True):
+    for u, v, edge_key, data in dg.G.edges(keys=True, data=True):
         move_names.add(edge_key)
-        edges.append([node_ids[u], node_ids[v], edge_key, 2])
+        edges.append([node_ids[u], node_ids[v], edge_key, 2, data["move"].motion])
 
     stats = dg.stats()
     return {
@@ -164,7 +164,7 @@ def export_fusion_graph(key: str, lead_path: Path, follow_path: Path) -> dict[st
             move_names.add(jm.lead_move)
         if jm.follow_move != "(cont)":
             move_names.add(jm.follow_move)
-        edges.append([node_ids[u], node_ids[v], jm.name, jm.ticks])
+        edges.append([node_ids[u], node_ids[v], jm.name, jm.ticks, jm.motion])
 
     stats = fg.stats()
     return {

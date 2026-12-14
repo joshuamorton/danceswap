@@ -53,6 +53,7 @@ class MoveSpec:
     """Static definition of an atomic move loaded from JSON."""
     name: str
     description: str
+    motion: str = "stop"
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,7 @@ class Move:
     """A single atomic move edge in the state graph."""
     name: str
     next_state: DanceState
+    motion: str = "stop"
 
 
 @dataclass(frozen=True)
@@ -116,6 +118,7 @@ class ConfigDanceModel:
         self.dim_order = tuple(dimensions.keys())
         self._seeds = seeds
         self._moves = moves
+        self._move_motion = {m.name: m.motion for m in moves}
         self._rules = rules
 
     @classmethod
@@ -128,7 +131,10 @@ class ConfigDanceModel:
         }
         dim_order = tuple(dimensions.keys())
 
-        moves = [MoveSpec(name=m["name"], description=m["description"]) for m in raw["moves"]]
+        moves = [
+            MoveSpec(name=m["name"], description=m["description"], motion=m.get("motion", "stop"))
+            for m in raw["moves"]
+        ]
         known_moves = {m.name for m in moves}
 
         def validate_value(dim: str, val: str, context: str) -> None:
@@ -180,7 +186,13 @@ class ConfigDanceModel:
         moves: list[Move] = []
         for rule in self._rules:
             if rule.matches(state):
-                moves.append(Move(name=rule.move, next_state=state.updated(rule.changes)))
+                moves.append(
+                    Move(
+                        name=rule.move,
+                        next_state=state.updated(rule.changes),
+                        motion=self._move_motion.get(rule.move, "stop"),
+                    )
+                )
         return moves
 
     def parse_state(self, text: str) -> DanceState:
