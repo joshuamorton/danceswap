@@ -34,6 +34,7 @@
     { "name": "pasada", "motion": "back", "description": "Follow steps over Lead's stopping foot, resolving cleanly to in-line square" },
     { "name": "release-parada", "motion": "stop", "description": "Lead withdraws stopping foot, leaving Follow's front free leg extended" },
     { "name": "ocho-check", "motion": "stop", "description": "Abrupt check during an ocho, leaving Follow's free leg trailing back with momentum" },
+    { "name": "ocho-cortado-cut", "motion": "back", "description": "Cut a forward ocho mid-step with a rock-step rebound, redirecting Follow onto right foot ready for cruzada" },
     { "name": "sacada-setup", "motion": "forward", "description": "Lead steps into Follow's space behind the trailing leg to offer a gancho pivot" },
     { "name": "front-gancho", "motion": "stop", "description": "Follow hooks extended front leg around Lead's blocking leg and collects" },
     { "name": "back-gancho", "motion": "stop", "description": "Follow hooks trailing back leg around Lead's invading leg and collects" },
@@ -103,7 +104,8 @@
     { "move": "release-parada", "when": { "follow_free_leg": "extended-front", "leg_space": "lead-in-path" }, "set": { "leg_space": "clear" } },
     { "move": "front-gancho", "when": { "follow_free_leg": "extended-front", "leg_space": "lead-in-path" }, "set": { "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" } },
 
-    { "move": "ocho-check",   "when": { "facing": ["open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow_free_leg": "trailing-back" } },
+    { "move": "ocho-check",       "when": { "facing": ["open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow_free_leg": "trailing-back" } },
+    { "move": "ocho-cortado-cut", "when": { "follow": "right", "facing": ["open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lane": "in-line", "facing": "square" } },
     { "move": "sacada-setup", "when": { "lead": "left",  "follow_free_leg": "trailing-back", "leg_space": "clear" }, "set": { "lead": "right", "leg_space": "lead-in-path" } },
     { "move": "sacada-setup", "when": { "lead": "right", "follow_free_leg": "trailing-back", "leg_space": "clear" }, "set": { "lead": "left",  "leg_space": "lead-in-path" } },
     { "move": "back-gancho",  "when": { "follow_free_leg": "trailing-back", "leg_space": "lead-in-path" }, "set": { "follow_free_leg": "collected", "leg_space": "clear" } },

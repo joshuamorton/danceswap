@@ -21,6 +21,7 @@
     <div class="flex flex-wrap items-center gap-2 text-xs">
       <span class="text-[var(--muted-foreground)] font-medium">Presets:</span>
       <button data-preset="parallel-walk" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Parallel Walk (L fwd / F back)</button>
+      <button data-preset="ocho-cortado" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Ocho Cortado</button>
       <button data-preset="salida" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">8-Count Salida Básica</button>
       <button data-preset="crossed-to-parallel" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Crossed → Parallel (No Weight Shift)</button>
       <button data-preset="tango-boleo" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Tango Back Boleo Loop</button>
@@ -458,6 +459,9 @@
           applyManualSequence('tango', 'lead=right, follow=left, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
             ['forward-walk', 'forward-walk', 'forward-walk', 'forward-walk']);
           seqStep = 1; updateBeatUI(); drawAll();
+        } else if (p === 'ocho-cortado') {
+          applyManualSequence('tango', 'lead=right, follow=left, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
+            ['side-left', 'pivot-open-v-left', 'ocho-cortado-cut', 'cruzada', 'forward-walk']);
         } else if (p === 'salida') {
           applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
             ['back-walk', 'side-left', 'outside-right', 'forward-walk', 'cruzada', 'forward-walk', 'side-right', 'collect']);
