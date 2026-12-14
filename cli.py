@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 from engine import ConfigDanceModel, DanceGraph, Sequence
+from fusion import FusionGraph, RoleModel
 
 DEFAULT_STYLE = Path(__file__).parent / "styles" / "tango.json"
 
@@ -135,6 +136,44 @@ def cmd_loops(graph: DanceGraph, args: argparse.Namespace) -> None:
             print("  " + " -> ".join(names))
 
 
+def cmd_fuse(args: argparse.Namespace) -> None:
+    lead_model = RoleModel.from_json(args.lead)
+    follow_model = RoleModel.from_json(args.follow)
+    fg = FusionGraph(lead_model, follow_model)
+    s = fg.stats()
+
+    print(f"=== Fusion Graph: {s['style']} ===")
+    print(f"  Reachable states : {s['num_states']} ({s['in_sync_states']} in-sync, {s['async_states']} async)")
+    print(f"  Joint moves      : {s['num_moves']} ({s['async_moves']} async/double-time)")
+    print(f"  Avg out-degree   : {s['avg_out_degree']}")
+    print(f"  SCCs             : {s['num_sccs']} (largest = {s['largest_scc']})")
+    if "diameter" in s:
+        print(f"  Diameter         : {s['diameter']} transitions")
+    print(f"  Dead ends        : {s['dead_ends']}")
+
+    if args.must:
+        seed = fg.states[0]
+        seqs = fg.fill_gap(
+            seed,
+            seed,
+            min_steps=2,
+            max_steps=args.max_steps,
+            max_results=args.k,
+            must_include=args.must,
+        )
+        print(f"\nSample loops from seed containing {args.must}:")
+        if not seqs:
+            print("  (none found within max-steps)")
+        for idx, seq in enumerate(seqs, 1):
+            print(f"  {idx:2d}. ({seq.total_ticks} ticks) " + "  ->  ".join(seq.move_names))
+
+    if args.loops:
+        counts = fg.discover_common_loops(walk_steps=args.walk_steps, min_len=2, max_len=4)
+        print(f"\nTop 8 discovered fusion loops ({len(counts)} unique):")
+        for names, cnt in counts.most_common(8):
+            print(f"  {cnt:4d}x  " + "  ->  ".join(names))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Danceswap — config-driven dance state graph")
     parser.add_argument("--style", type=Path, default=DEFAULT_STYLE, help="Path to dance style JSON config")
@@ -172,7 +211,20 @@ def main() -> None:
     p_loops.add_argument("--seed", type=int, default=42)
     p_loops.set_defaults(func=cmd_loops)
 
+    p_fuse = sub.add_parser("fuse", help="Compose any lead role JSON x follow role JSON")
+    p_fuse.add_argument("--lead", type=Path, required=True, help="Lead role JSON path")
+    p_fuse.add_argument("--follow", type=Path, required=True, help="Follow role JSON path")
+    p_fuse.add_argument("--must", action="append", help="Find seed loops containing these move name(s)")
+    p_fuse.add_argument("--max-steps", type=int, default=4, help="Max transitions for --must loop search")
+    p_fuse.add_argument("--k", type=int, default=5, help="Max results for --must loop search")
+    p_fuse.add_argument("--loops", action="store_true", help="Run random walk to discover common fusion loops")
+    p_fuse.add_argument("--walk-steps", type=int, default=12000)
+
     args = parser.parse_args()
+    if args.cmd == "fuse":
+        cmd_fuse(args)
+        return
+
     model = ConfigDanceModel.from_json(args.style)
     graph = DanceGraph(model)
     args.func(graph, args)
