@@ -58,23 +58,23 @@
       </div>
     </div>
 
-    <!-- Showcase Presets -->
-    <div class="flex flex-wrap items-center gap-2 text-xs">
-      <span class="text-[var(--muted-foreground)] font-medium">Presets:</span>
-      <button data-preset="parallel-walk" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Parallel Walk (L fwd / F back)</button>
-      <button data-preset="ocho-cortado" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Ocho Cortado</button>
-      <button data-preset="ochos" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Ochos (Loop)</button>
-      <button data-preset="molinete-ccw" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Molinete (360° CCW)</button>
-      <button data-preset="molinete-reverse" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Molinete + Direction Change</button>
-      <button data-preset="salida" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">8-Count Salida Básica</button>
-      <button data-preset="crossed-to-parallel" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Crossed → Parallel (No Weight Shift)</button>
-      <button data-preset="tango-boleo" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Tango Back Boleo Loop</button>
-      <button data-preset="uk-tango-boleo" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Fusion: UK Block → Tango Back Boleo</button>
-      <button data-preset="uk-tango-slow" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Fusion: UK Slow-March × Tango Double-Time</button>
-      <button data-preset="uk-basic-1" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Basic 1</button>
-      <button data-preset="uk-basic-2" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Basic 2</button>
-      <button data-preset="uk-basic-3" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Basic 3</button>
-      <button data-preset="uk-retrocesso" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Retrocesso</button>
+    <!-- Full-Text Sequence & Move Search -->
+    <div class="relative bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 flex flex-wrap items-center gap-2 text-xs">
+      <div class="relative flex-1 min-w-[240px]">
+        <input
+          id="seqSearchInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Search sequences & moves by name, alias, or style (e.g. ocho cortado, windmill, retrocesso, baldosa, mordida, boleo)..."
+          class="w-full bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] border border-[var(--border)] focus:border-[var(--primary)] focus:outline-none rounded-lg px-3 py-1.5 text-xs"
+        />
+        <div
+          id="seqSearchResults"
+          class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 max-h-[340px] overflow-y-auto rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-xl divide-y divide-[var(--border)]"
+        ></div>
+      </div>
+      <button id="browseAllBtn" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] font-medium transition whitespace-nowrap">Browse All</button>
+      <span id="activeSeqBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono truncate max-w-[280px]"></span>
     </div>
 
     <!-- Main 2-Column Workspace -->
@@ -84,6 +84,16 @@
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="font-medium">State Graph <span class="text-[var(--muted-foreground)] font-normal">(click = Start, Shift+click = End, drag = move)</span></span>
           <div id="legend" class="flex flex-wrap items-center gap-2.5 text-xs"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <input
+            id="stateSearchInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Filter states by attribute (e.g. crossed outside-right, cruzada, open-v, trailing-back, #12)..."
+            class="flex-1 min-w-[200px] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] border border-[var(--border)] focus:border-[var(--primary)] focus:outline-none rounded-lg px-2.5 py-1 font-mono text-xs"
+          />
+          <span id="stateMatchCount" class="font-mono text-[var(--muted-foreground)] whitespace-nowrap"></span>
         </div>
         <div class="relative w-full h-[380px] sm:h-[460px] rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden">
           <canvas id="graphCanvas" class="w-full h-full block cursor-grab"></canvas>
@@ -512,89 +522,243 @@
       selectSequence(seq);
     }
 
-    document.querySelectorAll('.preset-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const p = btn.dataset.preset;
-        if (p === 'parallel-walk') {
-          applyManualSequence('tango', 'lead=right, follow=left, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
-            ['forward-walk', 'forward-walk', 'forward-walk', 'forward-walk']);
-          seqStep = 1; updateBeatUI(); drawAll();
-        } else if (p === 'ocho-cortado') {
-          applyManualSequence('tango', 'lead=right, follow=left, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
-            [
-              ['side-left', 2],
-              ['ocho-cortado-rock', 1],
-              ['ocho-cortado-rebound', 1],
-              ['cruzada', 2],
-              ['forward-walk', 2],
-              ['side-right', 2],
-            ]);
-        } else if (p === 'ochos') {
-          applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
-            ['pivot-open-v-left', 'ocho', 'ocho', 'square-up']);
-        } else if (p === 'molinete-ccw') {
-          applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
-            ['molinete-front-ccw', 'molinete-side-ccw', 'molinete-back-ccw', 'molinete-side-ccw']);
-        } else if (p === 'molinete-reverse') {
-          applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
-            [
-              'molinete-front-ccw', 'molinete-side-ccw', 'molinete-back-ccw',
-              ['pivot-reverse-left', 2],
-              'molinete-back-cw', 'molinete-side-cw', 'molinete-front-cw', 'molinete-side-cw',
-              'molinete-side-ccw',
-            ]);
-        } else if (p === 'salida') {
-          applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
-            ['back-walk', 'side-left', 'outside-right', 'forward-walk', 'cruzada', 'forward-walk', 'side-right', 'collect']);
-        } else if (p === 'crossed-to-parallel') {
-          const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === 'tango');
-          graphSelect.value = gIdx; loadGraph(gIdx);
-          startSelect.value = findNodeByLabel('lead=left, follow=left, lane=outside-right, facing=square, follow_free_leg=collected');
-          endSelect.value = findNodeByLabel('lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected');
-          mustSelect.value = 'crossed-cruzada';
-          forbidSelect.value = 'lead-weight-shift';
-          maxStepsSlider.value = 3; maxStepsVal.textContent = '3';
-          runBridgeSearch();
-        } else if (p === 'tango-boleo') {
-          const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === 'tango');
-          graphSelect.value = gIdx; loadGraph(gIdx);
-          const s = findNodeByLabel('lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected');
-          startSelect.value = s; endSelect.value = s;
-          mustSelect.value = 'back-boleo'; forbidSelect.value = '';
-          maxStepsSlider.value = 4; maxStepsVal.textContent = '4';
-          runBridgeSearch();
-        } else if (p === 'uk-tango-boleo') {
-          const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === 'uk_tango');
-          graphSelect.value = gIdx; loadGraph(gIdx);
-          startSelect.value = 0; endSelect.value = 0;
-          mustSelect.value = 'back-boleo'; forbidSelect.value = '';
-          maxStepsSlider.value = 4; maxStepsVal.textContent = '4';
-          runBridgeSearch();
-        } else if (p === 'uk-tango-slow') {
-          const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === 'uk_tango');
-          graphSelect.value = gIdx; loadGraph(gIdx);
-          startSelect.value = 0; endSelect.value = 0;
-          mustSelect.value = 'slow-march'; forbidSelect.value = '';
-          maxStepsSlider.value = 3; maxStepsVal.textContent = '3';
-          runBridgeSearch();
-        } else if (p === 'uk-basic-1') {
-          applyManualSequence('uk_uk', 'LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)',
-            ['side-left', 'side-right']);
-        } else if (p === 'uk-basic-2') {
-          applyManualSequence('uk_uk', 'LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)',
-            ['side-left', 'basic-tap', 'side-right', 'basic-tap']);
-        } else if (p === 'uk-basic-3') {
-          applyManualSequence('uk_uk', 'LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)',
-            ['march-forward', 'march-forward', 'march-forward', 'basic-tap', 'march-back', 'march-back', 'march-back', 'basic-tap']);
-        } else if (p === 'uk-retrocesso') {
-          applyManualSequence('uk_uk', 'LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)',
-            [
-              'retrocesso-back', 'retrocesso-side', 'retrocesso-close', 'basic-tap',
-              'retrocesso-back', 'retrocesso-side', 'retrocesso-close', 'basic-tap',
-            ]);
+    // =========================================================================
+    // Full-Text Sequence & Move Search (multiple names, aliases, categories)
+    // =========================================================================
+    const seqSearchInput = document.getElementById('seqSearchInput');
+    const seqSearchResults = document.getElementById('seqSearchResults');
+    const browseAllBtn = document.getElementById('browseAllBtn');
+    const activeSeqBadge = document.getElementById('activeSeqBadge');
+    const stateSearchInput = document.getElementById('stateSearchInput');
+    const stateMatchCount = document.getElementById('stateMatchCount');
+    let activePreset = '';
+    let searchMatches = [];
+    let searchHighlightIdx = -1;
+    let stateFilterSet = null; // null = no filter active; Set<nodeId> when active
+
+    function buildSearchCorpus() {
+      const items = [];
+      for (const s of (DANCESWAP_DATA.sequences || [])) {
+        const moveNames = (s.moves || []).map(m => Array.isArray(m) ? m[0] : m);
+        items.push({
+          type: 'sequence',
+          id: s.id,
+          name: s.name,
+          category: s.category || 'Sequence',
+          aliases: s.aliases || [],
+          description: s.description || '',
+          graph: s.graph,
+          isLoop: !!s.is_loop,
+          stepCount: s.step_count || moveNames.length,
+          moveNames,
+          entry: s,
+        });
+      }
+      // Also index individual moves (with aliases & descriptions) across graphs
+      const seenMoves = new Set();
+      for (const g of DANCESWAP_DATA.graphs) {
+        const metaMap = g.move_meta || {};
+        for (const mv of g.moves) {
+          const key = `${g.key}:${mv}`;
+          if (seenMoves.has(key)) continue;
+          seenMoves.add(key);
+          const meta = metaMap[mv] || {};
+          items.push({
+            type: 'move',
+            id: key,
+            name: mv,
+            category: `Move · ${g.key}`,
+            aliases: meta.aliases || [],
+            description: meta.description || `Find a bridge using ${mv}`,
+            graph: g.key,
+            moveName: mv,
+          });
         }
+      }
+      return items;
+    }
+
+    const searchCorpus = buildSearchCorpus();
+
+    function scoreItem(item, tokens, rawQuery) {
+      const nameL = item.name.toLowerCase();
+      const catL = item.category.toLowerCase();
+      const descL = item.description.toLowerCase();
+      const aliasesL = item.aliases.map(a => a.toLowerCase());
+      const movesL = (item.moveNames || []).map(m => m.toLowerCase());
+      const haystack = [nameL, catL, descL, ...aliasesL, ...movesL, item.graph.toLowerCase()].join(' ');
+      for (const tok of tokens) {
+        if (!haystack.includes(tok)) return -1;
+      }
+      let score = item.type === 'sequence' ? 100 : 20;
+      if (nameL === rawQuery) score += 200;
+      else if (nameL.startsWith(rawQuery)) score += 120;
+      else if (nameL.includes(rawQuery)) score += 80;
+      if (aliasesL.some(a => a === rawQuery)) score += 150;
+      else if (aliasesL.some(a => a.includes(rawQuery))) score += 70;
+      if (movesL.some(m => m.includes(rawQuery))) score += 45;
+      if (catL.includes(rawQuery)) score += 30;
+      return score;
+    }
+
+    function applySequenceEntry(entry) {
+      activePreset = entry.id;
+      if (activeSeqBadge) {
+        activeSeqBadge.textContent = entry.name;
+        activeSeqBadge.classList.remove('hidden');
+      }
+      if (entry.kind === 'manual') {
+        applyManualSequence(entry.graph, entry.start, entry.moves);
+        if (entry.id === 'parallel-walk') {
+          seqStep = 1; updateBeatUI(); drawAll();
+        }
+      } else {
+        const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === entry.graph);
+        if (gIdx < 0) return;
+        graphSelect.value = gIdx; loadGraph(gIdx);
+        startSelect.value = entry.startIndex != null ? entry.startIndex : findNodeByLabel(entry.start || '');
+        endSelect.value = entry.endIndex != null ? entry.endIndex : findNodeByLabel(entry.end || '');
+        mustSelect.value = entry.must || '';
+        forbidSelect.value = entry.forbid || '';
+        maxStepsSlider.value = entry.maxSteps || 4;
+        maxStepsVal.textContent = String(maxStepsSlider.value);
+        runBridgeSearch();
+      }
+    }
+
+    function applySequenceById(id) {
+      const entry = (DANCESWAP_DATA.sequences || []).find(s => s.id === id);
+      if (entry) applySequenceEntry(entry);
+    }
+
+    function selectSearchItem(item) {
+      closeSearchDropdown();
+      seqSearchInput.value = '';
+      if (item.type === 'sequence') {
+        applySequenceEntry(item.entry);
+      } else {
+        activePreset = '';
+        if (activeSeqBadge) {
+          activeSeqBadge.textContent = `Move: ${item.moveName}`;
+          activeSeqBadge.classList.remove('hidden');
+        }
+        const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === item.graph);
+        if (gIdx >= 0 && Number(graphSelect.value) !== gIdx) {
+          graphSelect.value = gIdx; loadGraph(gIdx);
+        }
+        mustSelect.value = item.moveName;
+        forbidSelect.value = '';
+        maxStepsSlider.value = Math.max(4, Number(maxStepsSlider.value));
+        maxStepsVal.textContent = maxStepsSlider.value;
+        runBridgeSearch();
+      }
+    }
+
+    function closeSearchDropdown() {
+      seqSearchResults.classList.add('hidden');
+      searchHighlightIdx = -1;
+    }
+
+    function renderSearchResults(query, showAllSequences = false) {
+      const raw = query.trim().toLowerCase();
+      if (!raw && !showAllSequences) {
+        closeSearchDropdown();
+        return;
+      }
+      if (!raw && showAllSequences) {
+        searchMatches = searchCorpus.filter(it => it.type === 'sequence');
+      } else {
+        const tokens = raw.split(/\s+/).filter(Boolean);
+        searchMatches = searchCorpus
+          .map(it => ({ it, score: scoreItem(it, tokens, raw) }))
+          .filter(x => x.score >= 0)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 14)
+          .map(x => x.it);
+      }
+      searchHighlightIdx = searchMatches.length ? 0 : -1;
+      if (!searchMatches.length) {
+        seqSearchResults.innerHTML = `<div class="px-3 py-2.5 text-[var(--muted-foreground)]">No matching sequences or moves for "${query}". Try "ocho", "windmill", "baldosa", "retrocesso", or "boleo".</div>`;
+        seqSearchResults.classList.remove('hidden');
+        return;
+      }
+      seqSearchResults.innerHTML = searchMatches.map((item, idx) => {
+        const aliasHtml = item.aliases.length
+          ? `<span class="text-[var(--muted-foreground)]"> · aka: ${item.aliases.slice(0, 4).join(', ')}</span>`
+          : '';
+        const badge = item.type === 'sequence'
+          ? `<span class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono text-[10px] text-[var(--muted-foreground)]">${item.stepCount} steps${item.isLoop ? ' · LOOP' : ''}</span>`
+          : `<span class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--primary)] font-mono text-[10px] text-[var(--primary)]">Find Bridge</span>`;
+        const hi = idx === searchHighlightIdx ? 'bg-[var(--background)]' : '';
+        return `
+          <button type="button" data-idx="${idx}" class="search-item w-full text-left px-3 py-2 hover:bg-[var(--background)] transition flex flex-col gap-0.5 ${hi}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-medium text-[var(--foreground)] truncate">${item.name}<span class="ml-2 text-[10px] font-mono text-[var(--muted-foreground)]">[${item.category}]</span></div>
+              ${badge}
+            </div>
+            <div class="text-[11px] text-[var(--muted-foreground)] truncate">${item.description}${aliasHtml}</div>
+          </button>`;
+      }).join('');
+      seqSearchResults.classList.remove('hidden');
+      seqSearchResults.querySelectorAll('.search-item').forEach(btn => {
+        btn.addEventListener('click', () => selectSearchItem(searchMatches[Number(btn.dataset.idx)]));
       });
+    }
+
+    seqSearchInput.addEventListener('input', () => renderSearchResults(seqSearchInput.value, false));
+    seqSearchInput.addEventListener('focus', () => renderSearchResults(seqSearchInput.value, true));
+    seqSearchInput.addEventListener('keydown', evt => {
+      if (evt.key === 'Escape') { closeSearchDropdown(); seqSearchInput.blur(); return; }
+      if (!searchMatches.length) return;
+      if (evt.key === 'ArrowDown') {
+        evt.preventDefault();
+        searchHighlightIdx = (searchHighlightIdx + 1) % searchMatches.length;
+        seqSearchResults.querySelectorAll('.search-item').forEach((el, i) => el.classList.toggle('bg-[var(--background)]', i === searchHighlightIdx));
+      } else if (evt.key === 'ArrowUp') {
+        evt.preventDefault();
+        searchHighlightIdx = (searchHighlightIdx - 1 + searchMatches.length) % searchMatches.length;
+        seqSearchResults.querySelectorAll('.search-item').forEach((el, i) => el.classList.toggle('bg-[var(--background)]', i === searchHighlightIdx));
+      } else if (evt.key === 'Enter') {
+        evt.preventDefault();
+        const pick = searchMatches[Math.max(0, searchHighlightIdx)];
+        if (pick) selectSearchItem(pick);
+      }
     });
+    browseAllBtn.addEventListener('click', () => {
+      if (!seqSearchResults.classList.contains('hidden') && !seqSearchInput.value.trim()) {
+        closeSearchDropdown();
+      } else {
+        seqSearchInput.value = '';
+        renderSearchResults('', true);
+        seqSearchInput.focus();
+      }
+    });
+    document.addEventListener('click', evt => {
+      if (!seqSearchInput.contains(evt.target) && !seqSearchResults.contains(evt.target) && evt.target !== browseAllBtn) {
+        closeSearchDropdown();
+      }
+    });
+
+    // State Graph Attribute Search
+    function updateStateFilter() {
+      const q = (stateSearchInput.value || '').trim().toLowerCase();
+      if (!q || !activeGraph) {
+        stateFilterSet = null;
+        stateMatchCount.textContent = '';
+        drawGraph();
+        return;
+      }
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const matches = new Set();
+      activeGraph.nodes.forEach((n, idx) => {
+        const hay = `#${n.id} ${n.group} ${n.short} ${n.label}`.toLowerCase();
+        if (tokens.every(t => hay.includes(t))) matches.add(idx);
+      });
+      stateFilterSet = matches;
+      stateMatchCount.textContent = `${matches.size} / ${activeGraph.nodes.length} matching`;
+      drawGraph();
+    }
+    stateSearchInput.addEventListener('input', updateStateFilter);
 
     // Canvas Sizing Helper
     function resizeCanvas(canvas) {
@@ -684,24 +848,28 @@
         const cy = nodeCoords[idx].y * h;
         const inSeq = activeNodeSet.has(idx);
         const isCurrent = idx === currentNodeId;
-        const r = isCurrent ? 9.5 : (inSeq || idx === startId || idx === endId || idx === hoveredId ? 7.5 : 5.2);
+        const isFilterMatch = stateFilterSet ? stateFilterSet.has(idx) : false;
+        const r = isCurrent ? 9.5 : (inSeq || isFilterMatch || idx === startId || idx === endId || idx === hoveredId ? 7.5 : 5.2);
 
-        if (idx === startId || idx === endId || isCurrent) {
+        if (idx === startId || idx === endId || isCurrent || isFilterMatch) {
           ctx.beginPath();
           ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
-          ctx.strokeStyle = isCurrent ? pal.warning : (idx === startId ? pal.success : pal.primary);
-          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = isCurrent ? pal.warning : (isFilterMatch ? pal.primary : (idx === startId ? pal.success : pal.primary));
+          ctx.lineWidth = isFilterMatch && !isCurrent ? 2 : 2.5;
           ctx.stroke();
         }
 
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fillStyle = pal.groups[n.group] || pal.primary;
-        ctx.globalAlpha = (activeSeq && !inSeq && idx !== hoveredId) ? 0.35 : 1.0;
+        const dimmed = stateFilterSet
+          ? (!isFilterMatch && idx !== hoveredId && !isCurrent)
+          : (activeSeq && !inSeq && idx !== hoveredId);
+        ctx.globalAlpha = dimmed ? 0.25 : 1.0;
         ctx.fill();
         ctx.globalAlpha = 1;
 
-        if (isCurrent || idx === hoveredId || idx === startId || idx === endId) {
+        if (isCurrent || idx === hoveredId || idx === startId || idx === endId || (isFilterMatch && stateFilterSet.size <= 12)) {
           ctx.fillStyle = pal.fg;
           ctx.font = '12px monospace';
           ctx.textAlign = 'left';
@@ -1217,11 +1385,6 @@
     window.addEventListener('themechange', () => { renderLegend(); drawAll(); });
 
     // Shareable URL state (?preset=ocho-cortado&bpm=90&cam=side&play=1)
-    let activePreset = '';
-    document.querySelectorAll('.preset-btn').forEach(btn => {
-      btn.addEventListener('click', () => { activePreset = btn.dataset.preset || ''; });
-    });
-
     const shareBtn = document.getElementById('shareBtn');
     if (shareBtn) {
       shareBtn.addEventListener('click', async () => {
@@ -1262,8 +1425,7 @@
     }
     const presetParam = bootParams.get('preset');
     if (presetParam) {
-      const pBtn = document.querySelector(`.preset-btn[data-preset="${presetParam}"]`);
-      if (pBtn) pBtn.click();
+      applySequenceById(presetParam);
     } else if (bootParams.get('graph')) {
       const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === bootParams.get('graph'));
       if (gIdx >= 0) {
@@ -1276,8 +1438,7 @@
         runBridgeSearch();
       }
     } else {
-      const defaultBtn = document.querySelector('.preset-btn[data-preset="ocho-cortado"]');
-      if (defaultBtn) defaultBtn.click();
+      applySequenceById('ocho-cortado');
     }
     if (bootParams.get('play') === '1') {
       playBtn.click();

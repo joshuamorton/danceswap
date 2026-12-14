@@ -86,6 +86,20 @@ def _fusion_group(s: FusionState) -> str:
     return "parallel" if ld.get("foot") != fd.get("foot") else "crossed"
 
 
+def _load_move_meta(*paths: Path) -> dict[str, dict[str, object]]:
+    meta: dict[str, dict[str, object]] = {}
+    for p in paths:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        for m in raw.get("moves", []):
+            name = m["name"]
+            if name not in meta:
+                meta[name] = {
+                    "description": m.get("description", ""),
+                    "aliases": list(m.get("aliases", [])),
+                }
+    return meta
+
+
 def export_single_graph(key: str, style_path: Path) -> dict[str, object]:
     model = ConfigDanceModel.from_json(style_path)
     dg = DanceGraph(model)
@@ -128,6 +142,7 @@ def export_single_graph(key: str, style_path: Path) -> dict[str, object]:
             "embrace_desyncs": 0,
         },
         "moves": sorted(move_names),
+        "move_meta": _load_move_meta(style_path),
         "nodes": nodes,
         "edges": edges,
     }
@@ -180,9 +195,46 @@ def export_fusion_graph(key: str, lead_path: Path, follow_path: Path) -> dict[st
             "embrace_desyncs": stats["embrace_desync_states"],
         },
         "moves": sorted(move_names),
+        "move_meta": _load_move_meta(lead_path, follow_path),
         "nodes": nodes,
         "edges": edges,
     }
+
+
+def _load_validated_sequences(graphs: list[dict[str, object]]) -> list[dict[str, object]]:
+    seq_path = ROOT / "styles" / "sequences.json"
+    if not seq_path.exists():
+        return []
+    raw = json.loads(seq_path.read_text(encoding="utf-8"))
+    by_key = {g["key"]: g for g in graphs}
+    validated: list[dict[str, object]] = []
+    for entry in raw.get("sequences", []):
+        seq = dict(entry)
+        g = by_key.get(seq["graph"])
+        if not g:
+            raise ValueError(f"Sequence '{seq['id']}' references unknown graph '{seq['graph']}'")
+        if seq.get("kind") == "manual":
+            start_sub = seq["start"]
+            start_node = next((n["id"] for n in g["nodes"] if start_sub in n["label"]), None)
+            if start_node is None:
+                raise ValueError(f"Sequence '{seq['id']}' start state not found: {start_sub}")
+            adj: dict[int, list[tuple[int, str]]] = {n["id"]: [] for n in g["nodes"]}
+            for u, v, mv, _t, _mo in g["edges"]:
+                adj[u].append((v, mv))
+            curr = start_node
+            for step in seq["moves"]:
+                mv_name = step[0] if isinstance(step, list) else step
+                match = next((v for v, mv in adj[curr] if mv == mv_name or mv.startswith(f"L:{mv_name} ")), None)
+                if match is None:
+                    raise ValueError(f"Sequence '{seq['id']}' invalid move '{mv_name}' from node {curr} ({g['nodes'][curr]['label']})")
+                curr = match
+            seq["is_loop"] = curr == start_node
+            seq["step_count"] = len(seq["moves"])
+        else:
+            seq["is_loop"] = seq.get("start") == seq.get("end") and seq.get("startIndex") == seq.get("endIndex")
+            seq["step_count"] = seq.get("maxSteps", 4)
+        validated.append(seq)
+    return validated
 
 
 def build_bundle() -> dict[str, object]:
@@ -192,7 +244,8 @@ def build_bundle() -> dict[str, object]:
         export_fusion_graph("tango_tango", ROOT / "roles" / "tango_lead.json", ROOT / "roles" / "tango_follow.json"),
         export_fusion_graph("uk_uk", ROOT / "roles" / "urbankiz_lead.json", ROOT / "roles" / "urbankiz_follow.json"),
     ]
-    return {"graphs": graphs}
+    sequences = _load_validated_sequences(graphs)
+    return {"graphs": graphs, "sequences": sequences}
 
 
 def export_html(output_path: Path) -> Path:
@@ -208,6 +261,6 @@ def export_html(output_path: Path) -> Path:
 if __name__ == "__main__":
     bundle = build_bundle()
     payload = json.dumps(bundle, separators=(",", ":"))
-    print(f"Exported {len(bundle['graphs'])} graphs ({len(payload):,} bytes JSON)")
+    print(f"Exported {len(bundle['graphs'])} graphs + {len(bundle['sequences'])} validated sequences ({len(payload):,} bytes JSON)")
     for g in bundle["graphs"]:
         print(f"  - {g['key']:12s}: {g['stats']['states']} states, {g['stats']['moves']} moves")

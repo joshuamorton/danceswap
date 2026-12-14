@@ -1,0 +1,269 @@
+{
+  "sequences": [
+    {
+      "id": "ocho-cortado",
+      "name": "Ocho Cortado (Quick-Quick-Slow)",
+      "category": "Tango · Ochos & Cuts",
+      "aliases": ["cut eight", "broken ocho", "milonguero", "quick quick slow", "cut"],
+      "description": "6-step closed loop: side-left, squared Follow rock-back (1t), rotating rebound-forward (1t), full cross step back into cruzada (2t), walk out, side-right.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=right, follow=left, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": [
+        ["side-left", 2],
+        ["ocho-cortado-rock", 1],
+        ["ocho-cortado-rebound", 1],
+        ["cruzada", 2],
+        ["forward-walk", 2],
+        ["side-right", 2]
+      ]
+    },
+    {
+      "id": "parallel-walk",
+      "name": "Parallel Walk (Caminata)",
+      "category": "Tango · Fundamentals",
+      "aliases": ["caminata", "walk", "parallel system", "forward walk", "paso"],
+      "description": "Classic parallel-system walk: Lead steps forward on Left while Follow steps back on Right.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=right, follow=left, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": ["forward-walk", "forward-walk", "forward-walk", "forward-walk"]
+    },
+    {
+      "id": "salida",
+      "name": "8-Count Salida Básica",
+      "category": "Tango · Fundamentals",
+      "aliases": ["basic 8", "salida basica", "eight count basic", "cruzada basic"],
+      "description": "Traditional 8-count Argentine Tango basic: back, side, outside-right, walk, cruzada, walk, side, collect.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": ["back-walk", "side-left", "outside-right", "forward-walk", "cruzada", "forward-walk", "side-right", "collect"]
+    },
+    {
+      "id": "baldosa",
+      "name": "Baldosa (6-Count Box)",
+      "category": "Tango · Fundamentals",
+      "aliases": ["box step", "tile", "cuadrado", "six count", "milonga box"],
+      "description": "Compact 6-step floor-tile box loop for crowded milongas.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": ["back-walk", "side-left", "forward-walk", "forward-walk", "side-right", "collect"]
+    },
+    {
+      "id": "rebound-check",
+      "name": "Outside-Partner Rebound (Rebote)",
+      "category": "Tango · Fundamentals",
+      "aliases": ["rebote", "rock step", "outside right check", "check"],
+      "description": "Step outside-right, check and rebound back to in-line, then walk out cleanly.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": ["outside-right", "rebound", "forward-walk", "forward-walk"]
+    },
+    {
+      "id": "ochos",
+      "name": "Pivoted Ochos (Loop)",
+      "category": "Tango · Ochos & Cuts",
+      "aliases": ["ocho", "figure eight", "ochos adelante", "forward ochos"],
+      "description": "Lead stays planted while Follow pivots 140° on-axis and glides through alternating ochos.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": ["pivot-open-v-left", "ocho", "ocho", "square-up"]
+    },
+    {
+      "id": "molinete-ccw",
+      "name": "Molinete 360° (CCW / Left)",
+      "category": "Tango · Molinetes & Giros",
+      "aliases": ["giro izquierda", "windmill", "grapevine left", "turn left", "giro"],
+      "description": "Full 4-step Follow grapevine (front → side → back → side) orbiting counter-clockwise around Lead's planted axis.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": ["molinete-front-ccw", "molinete-side-ccw", "molinete-back-ccw", "molinete-side-ccw"]
+    },
+    {
+      "id": "molinete-cw",
+      "name": "Molinete 360° (CW / Right)",
+      "category": "Tango · Molinetes & Giros",
+      "aliases": ["giro derecha", "windmill", "grapevine right", "turn right", "giro"],
+      "description": "Full 4-step Follow grapevine (front → side → back → side) orbiting clockwise around Lead's planted axis.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=right, follow=left, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": ["molinete-front-cw", "molinete-side-cw", "molinete-back-cw", "molinete-side-cw"]
+    },
+    {
+      "id": "molinete-reverse",
+      "name": "Molinete + Direction Change (Figure-8)",
+      "category": "Tango · Molinetes & Giros",
+      "aliases": ["cambio de direccion", "reverse giro", "pivot reverse", "figure 8"],
+      "description": "CCW molinete with an explicit 140° on-axis pivot-reverse on Follow's standing foot into a CW molinete.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": [
+        "molinete-front-ccw", "molinete-side-ccw", "molinete-back-ccw",
+        ["pivot-reverse-left", 2],
+        "molinete-back-cw", "molinete-side-cw", "molinete-front-cw", "molinete-side-cw",
+        "molinete-side-ccw"
+      ]
+    },
+    {
+      "id": "molinete-to-ocho-cortado",
+      "name": "Molinete → Ocho Cortado",
+      "category": "Tango · Molinetes & Giros",
+      "aliases": ["giro to cut", "combo", "molinete exit"],
+      "description": "Half-molinete CCW exiting cleanly into a Quick-Quick-Slow ocho cortado and cruzada.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": [
+        ["molinete-front-ccw", 2],
+        ["molinete-side-ccw", 2],
+        ["ocho-cortado-rock", 1],
+        ["ocho-cortado-rebound", 1],
+        ["cruzada", 2],
+        ["forward-walk", 2]
+      ]
+    },
+    {
+      "id": "parada-pasada",
+      "name": "Parada & Pasada (Sandwich)",
+      "category": "Tango · Adornments & Sacadas",
+      "aliases": ["mordida", "sandwich", "step over", "stop"],
+      "description": "Lead stops Follow's extended foot in open-V (parada) and leads her to step over it (pasada).",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": ["pivot-open-v-left", "parada", "pasada", "follow-weight-shift"]
+    },
+    {
+      "id": "parada-front-gancho",
+      "name": "Parada → Front Gancho",
+      "category": "Tango · Adornments & Sacadas",
+      "aliases": ["gancho adelante", "front hook", "sandwich hook"],
+      "description": "Stop Follow's extended front foot in a parada, then invite a crisp front gancho.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": ["pivot-open-v-left", "parada", "front-gancho"]
+    },
+    {
+      "id": "sacada-back-gancho",
+      "name": "Ocho Check → Sacada → Back Gancho",
+      "category": "Tango · Adornments & Sacadas",
+      "aliases": ["gancho atras", "back hook", "sacada gancho", "entrada"],
+      "description": "Abruptly check an ocho, enter with a sacada behind Follow's trailing leg, and trigger a back gancho.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": ["pivot-open-v-left", "ocho-check", "sacada-setup", "back-gancho", "square-up", "lead-weight-shift"]
+    },
+    {
+      "id": "crossed-to-parallel",
+      "name": "Crossed → Parallel (No Weight Shift)",
+      "category": "Tango · Ochos & Cuts",
+      "aliases": ["sin cambio de peso", "system switch", "crossed cruzada"],
+      "description": "Gap-filler bridge from crossed outside-right back to parallel in-line using crossed-cruzada without a lead weight shift.",
+      "graph": "tango",
+      "kind": "bridge",
+      "start": "lead=left, follow=left, lane=outside-right, facing=square, follow_free_leg=collected",
+      "end": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected",
+      "must": "crossed-cruzada",
+      "forbid": "lead-weight-shift",
+      "maxSteps": 3
+    },
+    {
+      "id": "tango-boleo",
+      "name": "Tango Back Boleo Loop",
+      "category": "Tango · Adornments & Sacadas",
+      "aliases": ["boleo atras", "whip", "check boleo"],
+      "description": "Closed loop via gap-filler that primes and whips a back boleo before squaring up.",
+      "graph": "tango",
+      "kind": "bridge",
+      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected",
+      "end": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected",
+      "must": "back-boleo",
+      "forbid": "",
+      "maxSteps": 4
+    },
+    {
+      "id": "uk-basic-1",
+      "name": "Urban Kiz Basic 1",
+      "category": "Urban Kiz",
+      "aliases": ["kizomba basic 1", "two step", "side to side", "uk basic 1"],
+      "description": "2-count alternating side-left / side-right weight transfer loop.",
+      "graph": "uk_uk",
+      "kind": "manual",
+      "start": "LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)",
+      "moves": ["side-left", "side-right"]
+    },
+    {
+      "id": "uk-basic-2",
+      "name": "Urban Kiz Basic 2 (Marcação)",
+      "category": "Urban Kiz",
+      "aliases": ["marcacao", "step tap", "kizomba basic 2", "uk basic 2"],
+      "description": "4-count step-tap loop: side-left, tap, side-right, tap without transferring weight on the tap.",
+      "graph": "uk_uk",
+      "kind": "manual",
+      "start": "LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)",
+      "moves": ["side-left", "basic-tap", "side-right", "basic-tap"]
+    },
+    {
+      "id": "uk-basic-3",
+      "name": "Urban Kiz Basic 3 (1-2-3-Tap)",
+      "category": "Urban Kiz",
+      "aliases": ["kizomba basic 3", "three step tap", "march tap", "uk basic 3"],
+      "description": "8-count forward-and-back basic: 3 steps forward + tap, 3 steps back + tap.",
+      "graph": "uk_uk",
+      "kind": "manual",
+      "start": "LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)",
+      "moves": ["march-forward", "march-forward", "march-forward", "basic-tap", "march-back", "march-back", "march-back", "basic-tap"]
+    },
+    {
+      "id": "uk-retrocesso",
+      "name": "Urban Kiz Retrocesso",
+      "category": "Urban Kiz",
+      "aliases": ["retrocesso", "kizomba reverse", "back side close tap", "uk retrocesso"],
+      "description": "Classic 8-count curving Retrocesso loop (back → side → close → tap ×2).",
+      "graph": "uk_uk",
+      "kind": "manual",
+      "start": "LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)",
+      "moves": [
+        "retrocesso-back", "retrocesso-side", "retrocesso-close", "basic-tap",
+        "retrocesso-back", "retrocesso-side", "retrocesso-close", "basic-tap"
+      ]
+    },
+    {
+      "id": "uk-tango-boleo",
+      "name": "Fusion: UK Block → Tango Back Boleo",
+      "category": "Multi-Style Fusion",
+      "aliases": ["urban kiz tango", "fusion boleo", "block boleo"],
+      "description": "Urban Kiz Lead blocks & releases into a Tango Follow's back boleo.",
+      "graph": "uk_tango",
+      "kind": "bridge",
+      "startIndex": 0,
+      "endIndex": 0,
+      "must": "back-boleo",
+      "forbid": "",
+      "maxSteps": 4
+    },
+    {
+      "id": "uk-tango-slow",
+      "name": "Fusion: UK Slow-March × Tango Double-Time",
+      "category": "Multi-Style Fusion",
+      "aliases": ["urban kiz slow march", "contratiempo", "double time", "polyrhythm"],
+      "description": "Urban Kiz Lead dances a 4-tick slow-march while Tango Follow steps twice at double-time.",
+      "graph": "uk_tango",
+      "kind": "bridge",
+      "startIndex": 0,
+      "endIndex": 0,
+      "must": "slow-march",
+      "forbid": "",
+      "maxSteps": 3
+    }
+  ]
+}
