@@ -1,14 +1,16 @@
 {
-  "name": "Argentine Tango (v1)",
+  "name": "Argentine Tango (v1.1 - Free-Leg Degrees of Freedom)",
   "dimensions": {
     "lead": ["left", "right"],
     "follow": ["left", "right"],
     "lane": ["in-line", "outside-right", "outside-left"],
-    "facing": ["square", "open-v-left", "open-v-right", "cruzada"]
+    "facing": ["square", "open-v-left", "open-v-right", "cruzada"],
+    "follow_free_leg": ["collected", "trailing-back", "extended-front"],
+    "leg_space": ["clear", "lead-in-path"]
   },
   "seed_states": [
-    { "lead": "left", "follow": "right", "lane": "in-line", "facing": "square" },
-    { "lead": "right", "follow": "left", "lane": "in-line", "facing": "square" }
+    { "lead": "left",  "follow": "right", "lane": "in-line", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" },
+    { "lead": "right", "follow": "left",  "lane": "in-line", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }
   ],
   "moves": [
     { "name": "forward-walk", "description": "Lead steps forward, Follow steps back (uncrosses if in cruzada)" },
@@ -27,62 +29,92 @@
     { "name": "pivot-open-v-left", "description": "Couple pivots in place to open-v-left (ocho/giro prep, or exit cruzada)" },
     { "name": "ocho", "description": "Follow steps & pivots open-v-left <-> open-v-right while Lead holds (switches system)" },
     { "name": "giro", "description": "Both step & pivot open-v-left <-> open-v-right (keeps system)" },
-    { "name": "square-up", "description": "Pivot from open-v back to square without stepping" }
+    { "name": "square-up", "description": "Pivot from open-v back to square without stepping" },
+    { "name": "parada", "description": "Lead stops Follow's extended free foot in front, placing a leg in path" },
+    { "name": "pasada", "description": "Follow steps over Lead's stopping foot, resolving cleanly to in-line square" },
+    { "name": "release-parada", "description": "Lead withdraws stopping foot, leaving Follow's front free leg extended" },
+    { "name": "ocho-check", "description": "Abrupt check during an ocho, leaving Follow's free leg trailing back with momentum" },
+    { "name": "sacada-setup", "description": "Lead steps into Follow's space behind the trailing leg to offer a gancho pivot" },
+    { "name": "front-gancho", "description": "Follow hooks extended front leg around Lead's blocking leg and collects" },
+    { "name": "back-gancho", "description": "Follow hooks trailing back leg around Lead's invading leg and collects" },
+    { "name": "front-boleo", "description": "Follow whips extended front leg into a front boleo and collects" },
+    { "name": "back-boleo", "description": "Follow whips trailing back leg into a back boleo and collects" },
+    { "name": "collect-free-leg", "description": "Follow calmly collects an extended or trailing free leg without adornment" }
   ],
   "transitions": [
-    { "move": "forward-walk", "when": { "lead": "left",  "follow": "right", "facing": "square" }, "set": { "lead": "right", "follow": "left" } },
-    { "move": "forward-walk", "when": { "lead": "right", "follow": "left",  "facing": "square" }, "set": { "lead": "left",  "follow": "right" } },
-    { "move": "forward-walk", "when": { "lead": "left",  "follow": "left",  "facing": "square" }, "set": { "lead": "right", "follow": "right" } },
-    { "move": "forward-walk", "when": { "lead": "right", "follow": "right", "facing": "square" }, "set": { "lead": "left",  "follow": "left" } },
-    { "move": "forward-walk", "when": { "lead": "left",  "facing": "cruzada" }, "set": { "lead": "right", "follow": "right", "lane": "in-line", "facing": "square" } },
-    { "move": "forward-walk", "when": { "lead": "right", "facing": "cruzada" }, "set": { "lead": "left",  "follow": "right", "lane": "in-line", "facing": "square" } },
+    { "move": "forward-walk", "when": { "lead": "left",  "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left" } },
+    { "move": "forward-walk", "when": { "lead": "right", "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right" } },
+    { "move": "forward-walk", "when": { "lead": "left",  "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right" } },
+    { "move": "forward-walk", "when": { "lead": "right", "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left" } },
+    { "move": "forward-walk", "when": { "lead": "left",  "facing": "cruzada", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right", "lane": "in-line", "facing": "square" } },
+    { "move": "forward-walk", "when": { "lead": "right", "facing": "cruzada", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "lane": "in-line", "facing": "square" } },
 
-    { "move": "back-walk", "when": { "lead": "left",  "follow": "right", "facing": "square" }, "set": { "lead": "right", "follow": "left" } },
-    { "move": "back-walk", "when": { "lead": "right", "follow": "left",  "facing": "square" }, "set": { "lead": "left",  "follow": "right" } },
-    { "move": "back-walk", "when": { "lead": "left",  "follow": "left",  "facing": "square" }, "set": { "lead": "right", "follow": "right" } },
-    { "move": "back-walk", "when": { "lead": "right", "follow": "right", "facing": "square" }, "set": { "lead": "left",  "follow": "left" } },
+    { "move": "back-walk", "when": { "lead": "left",  "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left" } },
+    { "move": "back-walk", "when": { "lead": "right", "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right" } },
+    { "move": "back-walk", "when": { "lead": "left",  "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right" } },
+    { "move": "back-walk", "when": { "lead": "right", "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left" } },
 
-    { "move": "side-left",  "when": { "lead": "right", "follow": "left",  "facing": "square" }, "set": { "lead": "left",  "follow": "right", "lane": "in-line" } },
-    { "move": "side-right", "when": { "lead": "left",  "follow": "right", "facing": "square" }, "set": { "lead": "right", "follow": "left",  "lane": "in-line" } },
+    { "move": "side-left",  "when": { "lead": "right", "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "lane": "in-line" } },
+    { "move": "side-right", "when": { "lead": "left",  "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left",  "lane": "in-line" } },
 
-    { "move": "outside-right", "when": { "lead": "left",  "follow": "right", "lane": "in-line", "facing": ["square", "open-v-left"] },  "set": { "lead": "right", "follow": "left",  "lane": "outside-right", "facing": "square" } },
-    { "move": "outside-right", "when": { "lead": "left",  "follow": "left",  "lane": "in-line", "facing": ["square", "open-v-left"] },  "set": { "lead": "right", "follow": "right", "lane": "outside-right", "facing": "square" } },
-    { "move": "outside-left",  "when": { "lead": "right", "follow": "left",  "lane": "in-line", "facing": ["square", "open-v-right"] }, "set": { "lead": "left",  "follow": "right", "lane": "outside-left",  "facing": "square" } },
-    { "move": "outside-left",  "when": { "lead": "right", "follow": "right", "lane": "in-line", "facing": ["square", "open-v-right"] }, "set": { "lead": "left",  "follow": "left",  "lane": "outside-left",  "facing": "square" } },
+    { "move": "outside-right", "when": { "lead": "left",  "follow": "right", "lane": "in-line", "facing": ["square", "open-v-left"],  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left",  "lane": "outside-right", "facing": "square" } },
+    { "move": "outside-right", "when": { "lead": "left",  "follow": "left",  "lane": "in-line", "facing": ["square", "open-v-left"],  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right", "lane": "outside-right", "facing": "square" } },
+    { "move": "outside-left",  "when": { "lead": "right", "follow": "left",  "lane": "in-line", "facing": ["square", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "lane": "outside-left",  "facing": "square" } },
+    { "move": "outside-left",  "when": { "lead": "right", "follow": "right", "lane": "in-line", "facing": ["square", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left",  "lane": "outside-left",  "facing": "square" } },
 
-    { "move": "collect", "when": { "lead": "left",  "follow": "right", "facing": "square" }, "set": { "lead": "right", "follow": "left",  "lane": "in-line" } },
-    { "move": "collect", "when": { "lead": "right", "follow": "left",  "facing": "square" }, "set": { "lead": "left",  "follow": "right", "lane": "in-line" } },
-    { "move": "collect", "when": { "lead": "left",  "follow": "left",  "facing": "square" }, "set": { "lead": "right", "follow": "right", "lane": "in-line" } },
-    { "move": "collect", "when": { "lead": "right", "follow": "right", "facing": "square" }, "set": { "lead": "left",  "follow": "left",  "lane": "in-line" } },
+    { "move": "collect", "when": { "lead": "left",  "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left",  "lane": "in-line" } },
+    { "move": "collect", "when": { "lead": "right", "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "lane": "in-line" } },
+    { "move": "collect", "when": { "lead": "left",  "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right", "lane": "in-line" } },
+    { "move": "collect", "when": { "lead": "right", "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left",  "lane": "in-line" } },
 
-    { "move": "rebound", "when": { "lane": ["outside-right", "outside-left"], "facing": "square" }, "set": { "lane": "in-line" } },
+    { "move": "rebound", "when": { "lane": ["outside-right", "outside-left"], "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lane": "in-line" } },
 
-    { "move": "lead-weight-shift",   "when": { "lead": "left",    "facing": ["square", "cruzada"] }, "set": { "lead": "right" } },
-    { "move": "lead-weight-shift",   "when": { "lead": "right",   "facing": ["square", "cruzada"] }, "set": { "lead": "left" } },
-    { "move": "follow-weight-shift", "when": { "follow": "left",  "facing": "square" }, "set": { "follow": "right" } },
-    { "move": "follow-weight-shift", "when": { "follow": "right", "facing": "square" }, "set": { "follow": "left" } },
+    { "move": "lead-weight-shift",   "when": { "lead": "left",    "facing": ["square", "cruzada"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right" } },
+    { "move": "lead-weight-shift",   "when": { "lead": "right",   "facing": ["square", "cruzada"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left" } },
+    { "move": "follow-weight-shift", "when": { "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "right" } },
+    { "move": "follow-weight-shift", "when": { "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "left" } },
 
-    { "move": "cruzada",         "when": { "lead": "left",  "follow": "right", "lane": ["in-line", "outside-right"], "facing": "square" }, "set": { "lead": "right", "follow": "left", "lane": "in-line", "facing": "cruzada" } },
-    { "move": "cruzada",         "when": { "lead": "right", "follow": "right", "lane": ["in-line", "outside-right"], "facing": "square" }, "set": { "lead": "left",  "follow": "left", "lane": "in-line", "facing": "cruzada" } },
-    { "move": "crossed-cruzada", "when": { "follow": "right", "lane": ["in-line", "outside-right"], "facing": "square" }, "set": { "follow": "left", "lane": "in-line", "facing": "cruzada" } },
+    { "move": "cruzada",         "when": { "lead": "left",  "follow": "right", "lane": ["in-line", "outside-right"], "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left", "lane": "in-line", "facing": "cruzada" } },
+    { "move": "cruzada",         "when": { "lead": "right", "follow": "right", "lane": ["in-line", "outside-right"], "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left", "lane": "in-line", "facing": "cruzada" } },
+    { "move": "crossed-cruzada", "when": { "follow": "right", "lane": ["in-line", "outside-right"], "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "left", "lane": "in-line", "facing": "cruzada" } },
 
-    { "move": "pivot-open-v-right", "when": { "lane": "in-line", "facing": "square" },               "set": { "facing": "open-v-right" } },
-    { "move": "pivot-open-v-left",  "when": { "lane": "in-line", "facing": ["square", "cruzada"] },  "set": { "facing": "open-v-left" } },
+    { "move": "pivot-open-v-right", "when": { "lane": "in-line", "facing": "square",               "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "facing": "open-v-right" } },
+    { "move": "pivot-open-v-left",  "when": { "lane": "in-line", "facing": ["square", "cruzada"],  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "facing": "open-v-left" } },
 
-    { "move": "ocho", "when": { "follow": "left",  "facing": "open-v-left"  }, "set": { "follow": "right", "facing": "open-v-right" } },
-    { "move": "ocho", "when": { "follow": "right", "facing": "open-v-left"  }, "set": { "follow": "left",  "facing": "open-v-right" } },
-    { "move": "ocho", "when": { "follow": "left",  "facing": "open-v-right" }, "set": { "follow": "right", "facing": "open-v-left" } },
-    { "move": "ocho", "when": { "follow": "right", "facing": "open-v-right" }, "set": { "follow": "left",  "facing": "open-v-left" } },
+    { "move": "ocho", "when": { "follow": "left",  "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "right", "facing": "open-v-right" } },
+    { "move": "ocho", "when": { "follow": "right", "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "left",  "facing": "open-v-right" } },
+    { "move": "ocho", "when": { "follow": "left",  "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "right", "facing": "open-v-left" } },
+    { "move": "ocho", "when": { "follow": "right", "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "left",  "facing": "open-v-left" } },
 
-    { "move": "giro", "when": { "lead": "left",  "follow": "right", "facing": "open-v-left"  }, "set": { "lead": "right", "follow": "left",  "facing": "open-v-right" } },
-    { "move": "giro", "when": { "lead": "right", "follow": "left",  "facing": "open-v-left"  }, "set": { "lead": "left",  "follow": "right", "facing": "open-v-right" } },
-    { "move": "giro", "when": { "lead": "left",  "follow": "left",  "facing": "open-v-left"  }, "set": { "lead": "right", "follow": "right", "facing": "open-v-right" } },
-    { "move": "giro", "when": { "lead": "right", "follow": "right", "facing": "open-v-left"  }, "set": { "lead": "left",  "follow": "left",  "facing": "open-v-right" } },
-    { "move": "giro", "when": { "lead": "left",  "follow": "right", "facing": "open-v-right" }, "set": { "lead": "right", "follow": "left",  "facing": "open-v-left" } },
-    { "move": "giro", "when": { "lead": "right", "follow": "left",  "facing": "open-v-right" }, "set": { "lead": "left",  "follow": "right", "facing": "open-v-left" } },
-    { "move": "giro", "when": { "lead": "left",  "follow": "left",  "facing": "open-v-right" }, "set": { "lead": "right", "follow": "right", "facing": "open-v-left" } },
-    { "move": "giro", "when": { "lead": "right", "follow": "right", "facing": "open-v-right" }, "set": { "lead": "left",  "follow": "left",  "facing": "open-v-left" } },
+    { "move": "giro", "when": { "lead": "left",  "follow": "right", "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left",  "facing": "open-v-right" } },
+    { "move": "giro", "when": { "lead": "right", "follow": "left",  "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "facing": "open-v-right" } },
+    { "move": "giro", "when": { "lead": "left",  "follow": "left",  "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right", "facing": "open-v-right" } },
+    { "move": "giro", "when": { "lead": "right", "follow": "right", "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left",  "facing": "open-v-right" } },
+    { "move": "giro", "when": { "lead": "left",  "follow": "right", "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left",  "facing": "open-v-left" } },
+    { "move": "giro", "when": { "lead": "right", "follow": "left",  "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "facing": "open-v-left" } },
+    { "move": "giro", "when": { "lead": "left",  "follow": "left",  "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right", "facing": "open-v-left" } },
+    { "move": "giro", "when": { "lead": "right", "follow": "right", "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left",  "facing": "open-v-left" } },
 
-    { "move": "square-up", "when": { "facing": ["open-v-left", "open-v-right"] }, "set": { "facing": "square" } }
+    { "move": "square-up", "when": { "facing": ["open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "facing": "square" } },
+
+    { "move": "parada", "when": { "facing": ["open-v-left", "open-v-right", "cruzada"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow_free_leg": "extended-front", "leg_space": "lead-in-path" } },
+    { "move": "pasada", "when": { "follow": "left",  "follow_free_leg": "extended-front", "leg_space": "lead-in-path" }, "set": { "follow": "right", "lane": "in-line", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" } },
+    { "move": "pasada", "when": { "follow": "right", "follow_free_leg": "extended-front", "leg_space": "lead-in-path" }, "set": { "follow": "left",  "lane": "in-line", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" } },
+    { "move": "release-parada", "when": { "follow_free_leg": "extended-front", "leg_space": "lead-in-path" }, "set": { "leg_space": "clear" } },
+    { "move": "front-gancho", "when": { "follow_free_leg": "extended-front", "leg_space": "lead-in-path" }, "set": { "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" } },
+
+    { "move": "ocho-check",   "when": { "facing": ["open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow_free_leg": "trailing-back" } },
+    { "move": "sacada-setup", "when": { "lead": "left",  "follow_free_leg": "trailing-back", "leg_space": "clear" }, "set": { "lead": "right", "leg_space": "lead-in-path" } },
+    { "move": "sacada-setup", "when": { "lead": "right", "follow_free_leg": "trailing-back", "leg_space": "clear" }, "set": { "lead": "left",  "leg_space": "lead-in-path" } },
+    { "move": "back-gancho",  "when": { "follow_free_leg": "trailing-back", "leg_space": "lead-in-path" }, "set": { "follow_free_leg": "collected", "leg_space": "clear" } },
+
+    { "move": "front-boleo", "when": { "facing": "open-v-left",  "follow_free_leg": "extended-front", "leg_space": "clear" }, "set": { "facing": "open-v-right", "follow_free_leg": "collected" } },
+    { "move": "front-boleo", "when": { "facing": "open-v-right", "follow_free_leg": "extended-front", "leg_space": "clear" }, "set": { "facing": "open-v-left",  "follow_free_leg": "collected" } },
+    { "move": "front-boleo", "when": { "facing": "cruzada",      "follow_free_leg": "extended-front", "leg_space": "clear" }, "set": { "facing": "open-v-left",  "follow_free_leg": "collected" } },
+
+    { "move": "back-boleo", "when": { "facing": "open-v-left",  "follow_free_leg": "trailing-back", "leg_space": "clear" }, "set": { "facing": "open-v-right", "follow_free_leg": "collected" } },
+    { "move": "back-boleo", "when": { "facing": "open-v-right", "follow_free_leg": "trailing-back", "leg_space": "clear" }, "set": { "facing": "open-v-left",  "follow_free_leg": "collected" } },
+
+    { "move": "collect-free-leg", "when": { "follow_free_leg": ["trailing-back", "extended-front"], "leg_space": "clear" }, "set": { "follow_free_leg": "collected" } }
   ]
 }
