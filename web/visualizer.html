@@ -523,7 +523,6 @@
           applyManualSequence('tango', 'lead=right, follow=left, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
             [
               ['side-left', 2],
-              ['pivot-open-v-left', 2],
               ['ocho-cortado-rock', 1],
               ['ocho-cortado-rebound', 1],
               ['cruzada', 2],
@@ -833,7 +832,7 @@
       const fHipYaw = Math.PI + (pose.facing === 'open-v-left' ? hipAngle : (pose.facing === 'open-v-right' ? -hipAngle : 0));
       const fChestYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.20 : (pose.facing === 'open-v-right' ? -0.20 : 0));
       const ochoLateralX = (!isOrbit && laneX === 0) ? (pose.facing === 'open-v-left' ? -0.18 : (pose.facing === 'open-v-right' ? 0.18 : 0)) : 0;
-      const leadStepZ = (motion === 'forward' || motion === 'ocho-rebound') ? 1 : ((motion === 'back' || motion === 'ocho-rock' || motion === 'retrocesso-back') ? -1 : 0);
+      const leadStepZ = (motion === 'forward' || motion === 'ocho-rock') ? 1 : ((motion === 'back' || motion === 'ocho-rebound' || motion === 'retrocesso-back') ? -1 : 0);
       const leadSideX = motion === 'side-left' ? -1 : ((motion === 'side-right' || motion === 'retrocesso-side') ? 1 : 0);
       const grapevine = isOrbit
         ? (motion.endsWith('-front') ? 'front' : (motion.endsWith('-back') ? 'back' : 'side'))
@@ -978,7 +977,7 @@
           coupleZ = newMid[2];
           coupleYaw += turn;
         } else {
-          const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rebound') ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rock' || activeMotion === 'retrocesso-back') ? -1 : 0);
+          const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rock') ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rebound' || activeMotion === 'retrocesso-back') ? -1 : 0);
           const leadSideX = activeMotion === 'side-left' ? -1 : ((activeMotion === 'side-right' || activeMotion === 'retrocesso-side') ? 1 : 0);
           const stepVec = rotY([leadSideX * 0.14, 0, leadStepZ * 0.24], coupleYaw + turn * 0.5);
           coupleX += stepVec[0];

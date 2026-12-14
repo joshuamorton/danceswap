@@ -92,8 +92,8 @@
     { "move": "molinete-back-cw",   "duration": 2, "interface": { "motion": "orbit-cw-back",   "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": ["square", "open-v-left", "open-v-right"] }, "set": { "facing": "open-v-left" } },
 
     { "move": "ocho-check",           "duration": 1, "interface": { "motion": "check",   "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": ["open-v-left", "open-v-right"] }, "set": {} },
-    { "move": "ocho-cortado-rock",    "duration": 1, "interface": { "motion": "ocho-rock",    "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "facing": ["open-v-left", "open-v-right"] }, "set": { "foot": "right" } },
-    { "move": "ocho-cortado-rebound", "duration": 1, "interface": { "motion": "ocho-rebound", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "facing": ["open-v-left", "open-v-right"] }, "set": { "foot": "left", "lane": "in-line", "facing": "square" } },
+    { "move": "ocho-cortado-rock",    "duration": 1, "interface": { "motion": "ocho-rock",    "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "facing": ["square", "open-v-left", "open-v-right"] }, "set": { "foot": "right", "facing": "square" } },
+    { "move": "ocho-cortado-rebound", "duration": 1, "interface": { "motion": "ocho-rebound", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "facing": ["square", "open-v-left", "open-v-right"] }, "set": { "foot": "left", "lane": "in-line", "facing": "square" } },
     { "move": "lead-boleo-release", "duration": 1, "interface": { "motion": "release", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": "open-v-left" },  "set": { "facing": "open-v-right" } },
     { "move": "lead-boleo-release", "duration": 1, "interface": { "motion": "release", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": "open-v-right" }, "set": { "facing": "open-v-left" } },
 
