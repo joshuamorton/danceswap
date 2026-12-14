@@ -725,6 +725,7 @@
       if (motion && motion.startsWith('orbit-cw')) return Math.PI * 0.5;
       if (motion === 'retrocesso-back' || motion === 'retrocesso-side' || motion === 'retrocesso-close') return -Math.PI / 6;
       if (!moveName) return 0;
+      if (moveName.includes('ocho-cortado-rebound')) return -Math.PI * 0.25;
       if (moveName.includes('giro')) return motion === 'pivot-left' ? -0.55 : 0.55;
       if (moveName.includes('pivot-redirect-left')) return -Math.PI * 0.5;
       if (moveName.includes('pivot-redirect-right')) return Math.PI * 0.5;
@@ -977,9 +978,10 @@
           coupleZ = newMid[2];
           coupleYaw += turn;
         } else {
-          const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rock') ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rebound' || activeMotion === 'retrocesso-back') ? -1 : 0);
+          const isCruzadaStep = activeMoveName.includes('cruzada');
+          const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rock' || isCruzadaStep) ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rebound' || activeMotion === 'retrocesso-back') ? -1 : 0);
           const leadSideX = activeMotion === 'side-left' ? -1 : ((activeMotion === 'side-right' || activeMotion === 'retrocesso-side') ? 1 : 0);
-          const stepVec = rotY([leadSideX * 0.14, 0, leadStepZ * 0.24], coupleYaw + turn * 0.5);
+          const stepVec = rotY([leadSideX * 0.14, 0, leadStepZ * (isCruzadaStep ? 0.20 : 0.24)], coupleYaw + turn * 0.5);
           coupleX += stepVec[0];
           coupleZ += stepVec[2];
           coupleYaw += turn;
