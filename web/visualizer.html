@@ -1001,7 +1001,9 @@
     function buildCoupleFrame(pose, motion = 'stop', worldX = 0, worldZ = 0, worldYaw = 0, orbitPivot = null, moveName = '') {
       const isOrbit = motion && motion.startsWith('orbit-');
       const isPivotReverse = motion && motion.startsWith('pivot-reverse');
-      const isOchoStep = moveName === 'ocho' || moveName.includes('ocho-step');
+      const isBackOcho = motion === 'ocho-back' || motion === 'walk-ocho-forward';
+      const isWalkingOcho = motion === 'walk-ocho-forward' || motion === 'walk-ocho-back';
+      const isOchoStep = moveName === 'ocho' || moveName.includes('ocho-step') || motion === 'ocho-forward' || isBackOcho || isWalkingOcho;
       const isTap = motion === 'basic-tap' || motion === 'tap';
       const gap = pose.embrace === 'open' ? 0.56 : ((isOrbit || isPivotReverse) ? 0.42 : 0.34);
       const laneX = pose.lane === 'outside-right' ? 0.28 : (pose.lane === 'outside-left' ? -0.28 : 0);
@@ -1012,10 +1014,11 @@
       const hipAngle = (pose.facing === 'open-v-left' || pose.facing === 'open-v-right') ? 1.22 : 0.85;
       const fHipYaw = Math.PI + (pose.facing === 'open-v-left' ? hipAngle : (pose.facing === 'open-v-right' ? -hipAngle : 0));
       const fChestYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.20 : (pose.facing === 'open-v-right' ? -0.20 : 0));
-      // In open-v-left, Follow faces -x (so after stepping toward +x and pivoting to open-v-left, she stands at +x ready to step toward -x)
-      const ochoLateralX = (!isOrbit && !isPivotReverse && !isPivotOpenV && laneX === 0) ? (pose.facing === 'open-v-left' ? 0.20 : (pose.facing === 'open-v-right' ? -0.20 : 0)) : 0;
-      const leadOchoX = (!isOrbit && !isPivotReverse && !isPivotOpenV && laneX === 0) ? (pose.facing === 'open-v-left' ? 0.08 : (pose.facing === 'open-v-right' ? -0.08 : 0)) : 0;
-      const leadStepZ = (motion === 'forward' || motion === 'ocho-rock') ? 1 : ((motion === 'back' || motion === 'ocho-rebound' || motion === 'retrocesso-back') ? -1 : 0);
+      // Forward ocho: open-v-left faces -x (stands at +0.20 ready to step -x). Back ocho flips sign (steps +x from -0.20).
+      const ochoSign = isBackOcho ? -1 : 1;
+      const ochoLateralX = (!isOrbit && !isPivotReverse && !isPivotOpenV && laneX === 0) ? (pose.facing === 'open-v-left' ? 0.20 : (pose.facing === 'open-v-right' ? -0.20 : 0)) * ochoSign : 0;
+      const leadOchoX = (!isOrbit && !isPivotReverse && !isPivotOpenV && !isWalkingOcho && laneX === 0) ? (pose.facing === 'open-v-left' ? 0.08 : (pose.facing === 'open-v-right' ? -0.08 : 0)) * ochoSign : 0;
+      const leadStepZ = (motion === 'forward' || motion === 'ocho-rock' || motion === 'walk-ocho-forward') ? 1 : ((motion === 'back' || motion === 'ocho-rebound' || motion === 'retrocesso-back' || motion === 'walk-ocho-back') ? -1 : 0);
       const leadSideX = motion === 'side-left' ? -1 : ((motion === 'side-right' || motion === 'retrocesso-side') ? 1 : 0);
       const grapevine = isOrbit
         ? (motion.endsWith('-front') ? 'front' : (motion.endsWith('-back') ? 'back' : 'side'))
@@ -1029,7 +1032,7 @@
         leadBlock: pose.leg_space === 'lead-in-path' ? 1 : 0,
       });
       const followLocal = buildDancerSkeleton([-laneX * 0.5 + ochoLateralX, 0, gap * 0.5], fHipYaw, fChestYaw, 1.66, fWeight, {
-        stepZ: isOrbit ? 0 : -leadStepZ, sideX: isOrbit ? 0 : -leadSideX,
+        stepZ: (isOrbit || isOchoStep) ? 0 : -leadStepZ, sideX: isOrbit ? 0 : -leadSideX,
         grapevine,
         cross: pose.facing === 'cruzada' ? 1 : 0,
         trail: pose.free_leg === 'trailing-back' ? 1 : 0,
@@ -1047,14 +1050,14 @@
       const armsLocal = { handMid, leadLElbow, followRElbow, leadRHand, leadRElbow, followLHand, followLElbow };
 
       const toWorld = p => add3(rotY(p, worldYaw), [worldX, 0, worldZ]);
-      const ochoDir = isOchoStep ? (pose.facing === 'open-v-right' ? -1 : (pose.facing === 'open-v-left' ? 1 : 0)) : 0;
+      const ochoDir = isOchoStep ? (pose.facing === 'open-v-right' ? -1 : (pose.facing === 'open-v-left' ? 1 : 0)) * ochoSign : 0;
       return {
         local: { lead: leadLocal, follow: followLocal, arms: armsLocal },
         worldX, worldZ, worldYaw, orbitPivot,
         lead: transformSkeleton(leadLocal, toWorld),
         follow: transformSkeleton(followLocal, toWorld),
         arms: transformSkeleton(armsLocal, toWorld),
-        lWeight, fWeight, leadStepZ, leadSideX, isTap, isOchoStep, ochoDir,
+        lWeight, fWeight, leadStepZ, leadSideX, isTap, isOchoStep, isBackOcho, isWalkingOcho, ochoDir,
       };
     }
 
@@ -1073,7 +1076,7 @@
       return out;
     }
 
-    function lerpSkeleton(a, b, t, weightFrom, weightTo, isTap) {
+    function lerpSkeleton(a, b, t, weightFrom, weightTo, isTap, ochoStepDir = 0) {
       const arc = Math.sin(t * Math.PI);
       if (a._meta && b._meta && Math.abs(b._meta.hipYaw - a._meta.hipYaw) > 0.15) {
         // Case 1: Pure on-axis pivot (no weight transfer, e.g. pivot-reverse, pivot-open-v)
@@ -1094,7 +1097,7 @@
           return pinFootTo(skel, standKey, lerp3(a[standKey], b[standKey], t));
         }
 
-        // Case 2: Pivoted step (ocho / molinete) -> Step & transfer weight FIRST along a.hipYaw,
+        // Case 2: Pivoted step (ocho / back-ocho / molinete) -> Step & transfer weight FIRST along a.hipYaw,
         // THEN pivot AFTER the weight change on the newly weighted foot (pinned to b[newStandKey])
         const split = 0.52;
         const newStandKey = weightTo < 0 ? 'lFoot' : 'rFoot';
@@ -1108,7 +1111,7 @@
         if (t < split) {
           const u = t / split;
           const stepArc = Math.sin(u * Math.PI);
-          const stepDir = ((weightTo < 0 ? b._meta.lf[2] : b._meta.rf[2]) < -0.1) ? -1 : 1;
+          const stepDir = ochoStepDir || (((weightTo < 0 ? b._meta.lf[2] : b._meta.rf[2]) < -0.1) ? -1 : 1);
           const stride = stepArc * 0.14 * stepDir;
           const origin = lerp3(a._meta.origin, splitSkel._meta.origin, u);
           const lf = lerp3(a._meta.lf, collectLf, u);
@@ -1164,13 +1167,14 @@
 
     function lerpCoupleFrame(a, b, t) {
       let leadLocal = lerpSkeleton(a.local.lead, b.local.lead, t, a.lWeight, b.lWeight, b.isTap);
-      const followLocal = lerpSkeleton(a.local.follow, b.local.follow, t, a.fWeight, b.fWeight, b.isTap);
+      const followStepDir = b.isBackOcho ? -1 : (b.isOchoStep ? 1 : 0);
+      const followLocal = lerpSkeleton(a.local.follow, b.local.follow, t, a.fWeight, b.fWeight, b.isTap, followStepDir);
       const armsLocal = {};
       for (const k of Object.keys(a.local.arms)) armsLocal[k] = lerp3(a.local.arms[k], b.local.arms[k], t);
 
-      // Lead's ocho footwork: step & transfer weight onto the new foot (0..0.52) while old foot stays planted,
+      // Lead's stationary ocho footwork: step & transfer weight onto the new foot (0..0.52) while old foot stays planted,
       // then slide the trailing free foot smoothly along the floor (y=0) to collect during Follow's pivot (0.52..1)
-      if (b.isOchoStep && b.ochoDir && a.lWeight !== b.lWeight) {
+      if (b.isOchoStep && !b.isWalkingOcho && b.ochoDir && a.lWeight !== b.lWeight) {
         const split = 0.52;
         const oldKey = a.lWeight < 0 ? 'lFoot' : 'rFoot';
         const newKey = b.lWeight < 0 ? 'lFoot' : 'rFoot';
@@ -1220,7 +1224,7 @@
         lWeight: t < 0.5 ? a.lWeight : b.lWeight,
         fWeight: t < 0.5 ? a.fWeight : b.fWeight,
         leadStepZ: b.leadStepZ, leadSideX: b.leadSideX, isTap: b.isTap,
-        isOchoStep: b.isOchoStep, ochoDir: b.ochoDir,
+        isOchoStep: b.isOchoStep, isBackOcho: b.isBackOcho, isWalkingOcho: b.isWalkingOcho, ochoDir: b.ochoDir,
       };
     }
 
@@ -1254,7 +1258,9 @@
       const activeMoveName = activeMove ? (activeMove.move || '') : '';
       if (!fromFrame || (seqStep === 0 && poseKey !== lastPoseKey)) {
         coupleX = 0; coupleZ = 0; coupleYaw = 0;
-        fromFrame = buildCoupleFrame(node.pose, activeMotion, 0, 0, 0, null, activeMoveName);
+        const firstMotion = (seqStep === 0 && activeSeq && activeSeq.moves[0]) ? (activeSeq.moves[0].motion || 'stop') : activeMotion;
+        const initMotion = (firstMotion.startsWith('ocho-') || firstMotion.startsWith('walk-ocho-')) ? firstMotion : activeMotion;
+        fromFrame = buildCoupleFrame(node.pose, initMotion, 0, 0, 0, null, activeMoveName);
         toFrame = fromFrame;
         lastPoseKey = poseKey;
         tweenAlpha = 1;
@@ -1272,7 +1278,7 @@
           coupleYaw += turn;
         } else {
           const isCruzadaStep = activeMoveName.includes('cruzada');
-          const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rock' || isCruzadaStep) ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rebound' || activeMotion === 'retrocesso-back') ? -1 : 0);
+          const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rock' || activeMotion === 'walk-ocho-forward' || isCruzadaStep) ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rebound' || activeMotion === 'retrocesso-back' || activeMotion === 'walk-ocho-back') ? -1 : 0);
           const leadSideX = activeMotion === 'side-left' ? -1 : ((activeMotion === 'side-right' || activeMotion === 'retrocesso-side') ? 1 : 0);
           const stepVec = rotY([leadSideX * 0.14, 0, leadStepZ * (isCruzadaStep ? 0.20 : 0.24)], coupleYaw + turn * 0.5);
           coupleX += stepVec[0];

@@ -64,14 +64,58 @@
     },
     {
       "id": "ochos",
-      "name": "Pivoted Ochos (Loop)",
+      "name": "Forward Ochos (Loop)",
       "category": "Tango · Ochos & Cuts",
       "aliases": ["ocho", "figure eight", "ochos adelante", "forward ochos"],
-      "description": "Continuous alternating forward ochos: Follow steps, transfers weight, and pivots 140° on the new standing foot while Lead shifts weight side-to-side with a floor-sliding collect.",
+      "description": "Continuous alternating forward ochos: Follow steps forward, transfers weight, and pivots 140° on the new standing foot while Lead shifts weight side-to-side with a floor-sliding collect.",
       "graph": "tango",
       "kind": "manual",
       "start": "lead=right, follow=right, lane=in-line, facing=open-v-left, follow_free_leg=collected, leg_space=clear",
       "moves": ["ocho", "ocho"]
+    },
+    {
+      "id": "back-ochos",
+      "name": "Reverse / Back Ochos (Loop)",
+      "category": "Tango · Ochos & Cuts",
+      "aliases": ["reverse ocho", "back ocho", "ochos atras", "backward ochos"],
+      "description": "Continuous alternating reverse (back) ochos in parallel system: Follow steps backward, transfers weight, and pivots 140° on the new standing foot while Lead shifts weight with a floor slide.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=open-v-left, follow_free_leg=collected, leg_space=clear",
+      "moves": ["back-ocho", "back-ocho"]
+    },
+    {
+      "id": "walking-ochos-forward",
+      "name": "Walking Ochos Forward (Lead Fwd / Follow Back)",
+      "category": "Tango · Ochos & Cuts",
+      "aliases": ["ochos caminando", "walking ochos", "traveling back ochos", "caminata ochos"],
+      "description": "Traveling ochos down the line of dance: Lead walks forward while Follow weaves backward through alternating back ochos.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=left, follow=right, lane=in-line, facing=open-v-left, follow_free_leg=collected, leg_space=clear",
+      "moves": ["walking-ocho-forward", "walking-ocho-forward", "walking-ocho-forward", "walking-ocho-forward"]
+    },
+    {
+      "id": "walking-ochos-back",
+      "name": "Walking Ochos Backward (Lead Back / Follow Fwd)",
+      "category": "Tango · Ochos & Cuts",
+      "aliases": ["ochos caminando atras", "walking forward ochos", "traveling forward ochos", "backward walking ochos"],
+      "description": "Traveling forward ochos: Lead walks backward while Follow weaves forward through alternating forward ochos.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=right, follow=right, lane=in-line, facing=open-v-left, follow_free_leg=collected, leg_space=clear",
+      "moves": ["walking-ocho-back", "walking-ocho-back", "walking-ocho-back", "walking-ocho-back"]
+    },
+    {
+      "id": "walk-into-ochos",
+      "name": "Walk → Walking Ochos → Walk",
+      "category": "Tango · Ochos & Cuts",
+      "aliases": ["caminata con ochos", "walk into ochos", "ocho entry exit"],
+      "description": "Seamless social-floor phrase: parallel walk, pivot into open-v, weave through walking ochos, square up, and walk out.",
+      "graph": "tango",
+      "kind": "manual",
+      "start": "lead=right, follow=left, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
+      "moves": ["forward-walk", "forward-walk", "pivot-open-v-left", "walking-ocho-forward", "walking-ocho-forward", "square-up", "forward-walk", "forward-walk"]
     },
     {
       "id": "molinete-ccw",

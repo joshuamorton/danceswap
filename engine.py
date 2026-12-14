@@ -143,6 +143,13 @@ class ConfigDanceModel:
             for m in raw["moves"]
         ]
         known_moves = {m.name for m in moves}
+        inherits_map: dict[str, str] = {}
+        for m in raw["moves"]:
+            if "inherits" in m:
+                parent = m["inherits"]
+                if parent not in known_moves:
+                    raise ValueError(f"Move '{m['name']}' inherits unknown move '{parent}'")
+                inherits_map[m["name"]] = parent
 
         def validate_value(dim: str, val: str, context: str) -> None:
             if dim not in dimensions:
@@ -180,6 +187,13 @@ class ConfigDanceModel:
                 changes[dim] = val
 
             rules.append(TransitionRule(move=move_name, when=when, changes=changes))
+
+        if inherits_map:
+            base_rules = list(rules)
+            for child_name, parent_name in inherits_map.items():
+                for r in base_rules:
+                    if r.move == parent_name:
+                        rules.append(TransitionRule(move=child_name, when=r.when, changes=r.changes))
 
         return cls(name=name, dimensions=dimensions, seeds=seeds, moves=moves, rules=rules)
 
