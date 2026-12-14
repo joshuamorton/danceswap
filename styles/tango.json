@@ -29,6 +29,12 @@
     { "name": "pivot-open-v-left", "motion": "pivot-left", "description": "Couple pivots in place to open-v-left (ocho/giro prep, or exit cruzada)" },
     { "name": "ocho", "motion": "pivot-left", "description": "Follow steps & pivots open-v-left <-> open-v-right while Lead holds (switches system)" },
     { "name": "giro", "motion": "pivot-right", "description": "Both step & pivot open-v-left <-> open-v-right (keeps system)" },
+    { "name": "molinete-front-ccw", "motion": "orbit-ccw-front", "description": "CCW molinete: Follow pivots open-v-left and steps forward onto L around Lead's axis" },
+    { "name": "molinete-side-ccw",  "motion": "orbit-ccw-side",  "description": "CCW molinete: Follow pivots square and steps side onto R around Lead's axis" },
+    { "name": "molinete-back-ccw",  "motion": "orbit-ccw-back",  "description": "CCW molinete: Follow pivots open-v-right and steps back onto L around Lead's axis" },
+    { "name": "molinete-front-cw",  "motion": "orbit-cw-front",  "description": "CW molinete: Follow pivots open-v-right and steps forward onto R around Lead's axis" },
+    { "name": "molinete-side-cw",   "motion": "orbit-cw-side",   "description": "CW molinete: Follow pivots square and steps side onto L around Lead's axis" },
+    { "name": "molinete-back-cw",   "motion": "orbit-cw-back",   "description": "CW molinete: Follow pivots open-v-left and steps back onto R around Lead's axis" },
     { "name": "square-up", "motion": "stop", "description": "Pivot from open-v back to square without stepping" },
     { "name": "parada", "motion": "stop", "description": "Lead stops Follow's extended free foot in front, placing a leg in path" },
     { "name": "pasada", "motion": "back", "description": "Follow steps over Lead's stopping foot, resolving cleanly to in-line square" },
@@ -96,6 +102,13 @@
     { "move": "giro", "when": { "lead": "right", "follow": "left",  "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "facing": "open-v-left" } },
     { "move": "giro", "when": { "lead": "left",  "follow": "left",  "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right", "facing": "open-v-left" } },
     { "move": "giro", "when": { "lead": "right", "follow": "right", "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left",  "facing": "open-v-left" } },
+
+    { "move": "molinete-front-ccw", "when": { "follow": "right", "lane": "in-line", "facing": ["square", "open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "left",  "facing": "open-v-left" } },
+    { "move": "molinete-side-ccw",  "when": { "follow": "left",  "lane": "in-line", "facing": ["square", "open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "right", "facing": "square" } },
+    { "move": "molinete-back-ccw",  "when": { "follow": "right", "lane": "in-line", "facing": ["square", "open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "left",  "facing": "open-v-right" } },
+    { "move": "molinete-front-cw",  "when": { "follow": "left",  "lane": "in-line", "facing": ["square", "open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "right", "facing": "open-v-right" } },
+    { "move": "molinete-side-cw",   "when": { "follow": "right", "lane": "in-line", "facing": ["square", "open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "left",  "facing": "square" } },
+    { "move": "molinete-back-cw",   "when": { "follow": "left",  "lane": "in-line", "facing": ["square", "open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "right", "facing": "open-v-left" } },
 
     { "move": "square-up", "when": { "facing": ["open-v-left", "open-v-right"], "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "facing": "square" } },
 

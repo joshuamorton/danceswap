@@ -63,6 +63,8 @@
       <span class="text-[var(--muted-foreground)] font-medium">Presets:</span>
       <button data-preset="parallel-walk" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Parallel Walk (L fwd / F back)</button>
       <button data-preset="ocho-cortado" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Ocho Cortado</button>
+      <button data-preset="molinete-ccw" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Molinete (360° CCW)</button>
+      <button data-preset="molinete-reverse" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Molinete + Direction Change</button>
       <button data-preset="salida" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">8-Count Salida Básica</button>
       <button data-preset="crossed-to-parallel" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Crossed → Parallel (No Weight Shift)</button>
       <button data-preset="tango-boleo" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Tango Back Boleo Loop</button>
@@ -523,6 +525,16 @@
               ['forward-walk', 2],
               ['side-right', 2],
             ]);
+        } else if (p === 'molinete-ccw') {
+          applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
+            ['molinete-front-ccw', 'molinete-side-ccw', 'molinete-back-ccw', 'molinete-side-ccw']);
+        } else if (p === 'molinete-reverse') {
+          applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
+            [
+              'molinete-front-ccw', 'molinete-side-ccw', 'molinete-back-ccw',
+              'molinete-front-cw', 'molinete-side-cw', 'molinete-back-cw', 'molinete-side-cw',
+              'molinete-side-ccw',
+            ]);
         } else if (p === 'salida') {
           applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
             ['back-walk', 'side-left', 'outside-right', 'forward-walk', 'cruzada', 'forward-walk', 'side-right', 'collect']);
@@ -687,6 +699,8 @@
     let coupleX = 0, coupleZ = 0, coupleYaw = 0;
 
     function moveTurnDelta(moveName, motion) {
+      if (motion && motion.startsWith('orbit-ccw')) return -Math.PI * 0.5;
+      if (motion && motion.startsWith('orbit-cw')) return Math.PI * 0.5;
       if (!moveName) return 0;
       if (moveName.includes('ocho-cortado-rock')) return -0.58;
       if (moveName.includes('ocho-cortado-rebound')) return -0.52;
@@ -703,6 +717,7 @@
       return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c];
     }
     function add3(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+    function sub3(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
     function mid3(a, b) { return [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5]; }
 
     function transformSkeleton(skel, fn) {
@@ -766,7 +781,8 @@
     }
 
     function buildCoupleFrame(pose, motion = 'stop', worldX = 0, worldZ = 0, worldYaw = 0) {
-      const gap = pose.embrace === 'open' ? 0.56 : 0.34;
+      const isOrbit = motion && motion.startsWith('orbit-');
+      const gap = pose.embrace === 'open' ? 0.56 : (isOrbit ? 0.40 : 0.34);
       const laneX = pose.lane === 'outside-right' ? 0.28 : (pose.lane === 'outside-left' ? -0.28 : 0);
       const lHipYaw = pose.facing === 'open-v-left' ? -0.35 : (pose.facing === 'open-v-right' ? 0.35 : 0);
       const lChestYaw = lHipYaw * 0.5;
@@ -774,16 +790,18 @@
       const fChestYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.22 : (pose.facing === 'open-v-right' ? -0.22 : 0));
       const leadStepZ = (motion === 'forward' || motion === 'ocho-rebound') ? 1 : ((motion === 'back' || motion === 'ocho-rock') ? -1 : 0);
       const leadSideX = motion === 'side-left' ? -1 : (motion === 'side-right' ? 1 : 0);
+      const followStepZ = isOrbit ? (motion.endsWith('-front') ? 1 : (motion.endsWith('-back') ? -1 : 0)) : -leadStepZ;
+      const followSideX = isOrbit ? (motion === 'orbit-ccw-side' ? 1 : (motion === 'orbit-cw-side' ? -1 : 0)) : -leadSideX;
       const lWeight = pose.lead_foot === 'left' ? -1 : 1;
       const fWeight = pose.follow_foot === 'left' ? -1 : 1;
       const openVal = pose.embrace === 'open' ? 1 : 0;
 
       const leadLocal = buildDancerSkeleton([laneX * 0.5, 0, -gap * 0.5], lHipYaw, lChestYaw, 1.78, lWeight, {
-        stepZ: leadStepZ, sideX: leadSideX, cross: 0, trail: 0, extFront: 0,
+        stepZ: isOrbit ? 0 : leadStepZ, sideX: isOrbit ? 0 : leadSideX, cross: 0, trail: 0, extFront: 0,
         leadBlock: pose.leg_space === 'lead-in-path' ? 1 : 0,
       });
       const followLocal = buildDancerSkeleton([-laneX * 0.5, 0, gap * 0.5], fHipYaw, fChestYaw, 1.66, fWeight, {
-        stepZ: -leadStepZ, sideX: -leadSideX,
+        stepZ: followStepZ, sideX: followSideX,
         cross: pose.facing === 'cruzada' ? 1 : 0,
         trail: pose.free_leg === 'trailing-back' ? 1 : 0,
         extFront: pose.free_leg === 'extended-front' ? 1 : 0,
@@ -871,13 +889,23 @@
         tweenAlpha = 1;
       } else if (poseKey !== lastPoseKey) {
         fromFrame = tweenAlpha < 1 ? lerpCoupleFrame(fromFrame, toFrame, tweenAlpha) : toFrame;
-        const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rebound') ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rock') ? -1 : 0);
-        const leadSideX = activeMotion === 'side-left' ? -1 : (activeMotion === 'side-right' ? 1 : 0);
         const turn = moveTurnDelta(activeMove ? activeMove.move : '', activeMotion);
-        const stepVec = rotY([leadSideX * 0.14, 0, leadStepZ * 0.24], coupleYaw + turn * 0.5);
-        coupleX += stepVec[0];
-        coupleZ += stepVec[2];
-        coupleYaw += turn;
+        if (activeMotion.startsWith('orbit-')) {
+          // Pivot the couple around Lead's planted standing axis so Follow orbits around Lead
+          const leadPivot = fromFrame.lead.origin;
+          const mid = [coupleX, 0, coupleZ];
+          const newMid = add3(leadPivot, rotY(sub3(mid, leadPivot), turn));
+          coupleX = newMid[0];
+          coupleZ = newMid[2];
+          coupleYaw += turn;
+        } else {
+          const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rebound') ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rock') ? -1 : 0);
+          const leadSideX = activeMotion === 'side-left' ? -1 : (activeMotion === 'side-right' ? 1 : 0);
+          const stepVec = rotY([leadSideX * 0.14, 0, leadStepZ * 0.24], coupleYaw + turn * 0.5);
+          coupleX += stepVec[0];
+          coupleZ += stepVec[2];
+          coupleYaw += turn;
+        }
 
         if (Math.hypot(coupleX, coupleZ) > 1.45) {
           const dx = -coupleX * 1.4, dz = -coupleZ * 1.4;
