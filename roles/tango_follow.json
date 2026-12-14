@@ -28,6 +28,8 @@
     { "name": "uncross-back", "description": "Step back onto right foot out of cruzada" },
     { "name": "pivot-open-v-right", "description": "Pivot into open-v-right" },
     { "name": "pivot-open-v-left", "description": "Pivot into open-v-left" },
+    { "name": "pivot-reverse-right", "description": "On-axis ~140 deg pivot from open-v-left to open-v-right without weight transfer (1 tick)" },
+    { "name": "pivot-reverse-left",  "description": "On-axis ~140 deg pivot from open-v-right to open-v-left without weight transfer (1 tick)" },
     { "name": "ocho-step", "description": "Pivoted ocho step flipping foot and open-v side" },
     { "name": "molinete-front-ccw", "description": "CCW molinete forward step onto left foot (open-v-left)" },
     { "name": "molinete-side-ccw",  "description": "CCW molinete side step onto right foot (square)" },
@@ -84,6 +86,8 @@
 
     { "move": "pivot-open-v-right", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": "square",              "free_leg": "collected" }, "set": { "facing": "open-v-right" } },
     { "move": "pivot-open-v-left",  "duration": 2, "interface": { "motion": "pivot-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": ["square", "cruzada"], "free_leg": "collected" }, "set": { "facing": "open-v-left" } },
+    { "move": "pivot-reverse-right", "duration": 1, "interface": { "motion": "pivot-reverse-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": "open-v-left",  "free_leg": "collected" }, "set": { "facing": "open-v-right" } },
+    { "move": "pivot-reverse-left",  "duration": 1, "interface": { "motion": "pivot-reverse-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": "open-v-right", "free_leg": "collected" }, "set": { "facing": "open-v-left" } },
 
     { "move": "ocho-step", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "facing": "open-v-left",  "free_leg": "collected" }, "set": { "foot": "right", "facing": "open-v-right" } },
     { "move": "ocho-step", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "facing": "open-v-left",  "free_leg": "collected" }, "set": { "foot": "left",  "facing": "open-v-right" } },

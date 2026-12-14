@@ -539,7 +539,8 @@
           applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
             [
               'molinete-front-ccw', 'molinete-side-ccw', 'molinete-back-ccw',
-              'molinete-front-cw', 'molinete-side-cw', 'molinete-back-cw', 'molinete-side-cw',
+              ['pivot-reverse-left', 1],
+              'molinete-back-cw', 'molinete-side-cw', 'molinete-front-cw', 'molinete-side-cw',
               'molinete-side-ccw',
             ]);
         } else if (p === 'salida') {
@@ -822,17 +823,18 @@
 
     function buildCoupleFrame(pose, motion = 'stop', worldX = 0, worldZ = 0, worldYaw = 0, orbitPivot = null, moveName = '') {
       const isOrbit = motion && motion.startsWith('orbit-');
+      const isPivotReverse = motion && motion.startsWith('pivot-reverse');
       const isOchoStep = moveName === 'ocho' || moveName.includes('ocho-step');
       const isTap = motion === 'basic-tap' || motion === 'tap';
-      const gap = pose.embrace === 'open' ? 0.56 : (isOrbit ? 0.42 : 0.34);
+      const gap = pose.embrace === 'open' ? 0.56 : ((isOrbit || isPivotReverse) ? 0.42 : 0.34);
       const laneX = pose.lane === 'outside-right' ? 0.28 : (pose.lane === 'outside-left' ? -0.28 : 0);
       // Keep Lead's lower body steady during open-v/ochos; only Lead's chest twists subtly while Follow's hips dissociate
       const lHipYaw = 0;
       const lChestYaw = pose.facing === 'open-v-left' ? -0.22 : (pose.facing === 'open-v-right' ? 0.22 : 0);
-      const hipAngle = (isOrbit || isOchoStep) ? 1.18 : 0.85;
+      const hipAngle = (isOrbit || isOchoStep || isPivotReverse) ? 1.22 : 0.85;
       const fHipYaw = Math.PI + (pose.facing === 'open-v-left' ? hipAngle : (pose.facing === 'open-v-right' ? -hipAngle : 0));
       const fChestYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.20 : (pose.facing === 'open-v-right' ? -0.20 : 0));
-      const ochoLateralX = (!isOrbit && laneX === 0) ? (pose.facing === 'open-v-left' ? -0.18 : (pose.facing === 'open-v-right' ? 0.18 : 0)) : 0;
+      const ochoLateralX = (!isOrbit && !isPivotReverse && laneX === 0) ? (pose.facing === 'open-v-left' ? -0.18 : (pose.facing === 'open-v-right' ? 0.18 : 0)) : 0;
       const leadStepZ = (motion === 'forward' || motion === 'ocho-rock') ? 1 : ((motion === 'back' || motion === 'ocho-rebound' || motion === 'retrocesso-back') ? -1 : 0);
       const leadSideX = motion === 'side-left' ? -1 : ((motion === 'side-right' || motion === 'retrocesso-side') ? 1 : 0);
       const grapevine = isOrbit

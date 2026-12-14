@@ -25,6 +25,8 @@
     { "name": "pausa", "description": "Hold in place for 1 beat" },
     { "name": "pivot-open-v-right", "description": "Pivot torso to open-v-right" },
     { "name": "pivot-open-v-left", "description": "Pivot torso to open-v-left" },
+    { "name": "pivot-reverse-right", "description": "Lead on-axis Follow pivot from open-v-left to open-v-right for direction change (1 tick)" },
+    { "name": "pivot-reverse-left",  "description": "Lead on-axis Follow pivot from open-v-right to open-v-left for direction change (1 tick)" },
     { "name": "lead-ocho-hold", "description": "Hold standing foot while leading follow through an ocho" },
     { "name": "giro-step", "description": "Step & pivot through a giro" },
     { "name": "molinete-front-ccw", "description": "Pivot CCW on axis while leading Follow's forward molinete step" },
@@ -75,6 +77,8 @@
 
     { "move": "pivot-open-v-right", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": "square" }, "set": { "facing": "open-v-right" } },
     { "move": "pivot-open-v-left",  "duration": 2, "interface": { "motion": "pivot-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": "square" }, "set": { "facing": "open-v-left" } },
+    { "move": "pivot-reverse-right", "duration": 1, "interface": { "motion": "pivot-reverse-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": "open-v-left" },  "set": { "facing": "open-v-right" } },
+    { "move": "pivot-reverse-left",  "duration": 1, "interface": { "motion": "pivot-reverse-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": "open-v-right" }, "set": { "facing": "open-v-left" } },
 
     { "move": "lead-ocho-hold", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": "open-v-left" },  "set": { "facing": "open-v-right" } },
     { "move": "lead-ocho-hold", "duration": 2, "interface": { "motion": "pivot-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": "open-v-right" }, "set": { "facing": "open-v-left" } },
