@@ -54,6 +54,7 @@ class MoveSpec:
     name: str
     description: str
     motion: str = "stop"
+    duration: int = 2
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ class Move:
     name: str
     next_state: DanceState
     motion: str = "stop"
+    duration: int = 2
 
 
 @dataclass(frozen=True)
@@ -118,7 +120,7 @@ class ConfigDanceModel:
         self.dim_order = tuple(dimensions.keys())
         self._seeds = seeds
         self._moves = moves
-        self._move_motion = {m.name: m.motion for m in moves}
+        self._move_spec = {m.name: m for m in moves}
         self._rules = rules
 
     @classmethod
@@ -132,7 +134,12 @@ class ConfigDanceModel:
         dim_order = tuple(dimensions.keys())
 
         moves = [
-            MoveSpec(name=m["name"], description=m["description"], motion=m.get("motion", "stop"))
+            MoveSpec(
+                name=m["name"],
+                description=m["description"],
+                motion=m.get("motion", "stop"),
+                duration=int(m.get("duration", 2)),
+            )
             for m in raw["moves"]
         ]
         known_moves = {m.name for m in moves}
@@ -186,11 +193,13 @@ class ConfigDanceModel:
         moves: list[Move] = []
         for rule in self._rules:
             if rule.matches(state):
+                spec = self._move_spec[rule.move]
                 moves.append(
                     Move(
                         name=rule.move,
                         next_state=state.updated(rule.changes),
-                        motion=self._move_motion.get(rule.move, "stop"),
+                        motion=spec.motion,
+                        duration=spec.duration,
                     )
                 )
         return moves

@@ -112,7 +112,7 @@ def export_single_graph(key: str, style_path: Path) -> dict[str, object]:
     move_names: set[str] = set()
     for u, v, edge_key, data in dg.G.edges(keys=True, data=True):
         move_names.add(edge_key)
-        edges.append([node_ids[u], node_ids[v], edge_key, 2, data["move"].motion])
+        edges.append([node_ids[u], node_ids[v], edge_key, data["move"].duration, data["move"].motion])
 
     stats = dg.stats()
     return {
