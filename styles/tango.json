@@ -1,0 +1,88 @@
+{
+  "name": "Argentine Tango (v1)",
+  "dimensions": {
+    "lead": ["left", "right"],
+    "follow": ["left", "right"],
+    "lane": ["in-line", "outside-right", "outside-left"],
+    "facing": ["square", "open-v-left", "open-v-right", "cruzada"]
+  },
+  "seed_states": [
+    { "lead": "left", "follow": "right", "lane": "in-line", "facing": "square" },
+    { "lead": "right", "follow": "left", "lane": "in-line", "facing": "square" }
+  ],
+  "moves": [
+    { "name": "forward-walk", "description": "Lead steps forward, Follow steps back (uncrosses if in cruzada)" },
+    { "name": "back-walk", "description": "Lead steps back, Follow steps forward" },
+    { "name": "side-left", "description": "Parallel side step to Lead's left (Lead L, Follow R) -> in-line" },
+    { "name": "side-right", "description": "Parallel side step to Lead's right (Lead R, Follow L) -> in-line" },
+    { "name": "outside-right", "description": "Lead steps forward on R into outside-right, Follow steps back" },
+    { "name": "outside-left", "description": "Lead steps forward on L into outside-left, Follow steps back" },
+    { "name": "collect", "description": "Both collect and transfer weight onto free foot -> in-line, square" },
+    { "name": "rebound", "description": "Check & rebound from outside-partner back to in-line, keeping standing feet" },
+    { "name": "lead-weight-shift", "description": "Cambio de peso: Lead shifts weight in place (switches system)" },
+    { "name": "follow-weight-shift", "description": "Lead holds, Follow shifts weight in place (switches system)" },
+    { "name": "cruzada", "description": "Follow crosses L in front of R; Lead shifts weight" },
+    { "name": "crossed-cruzada", "description": "Follow crosses L in front of R; Lead holds weight (switches system)" },
+    { "name": "pivot-open-v-right", "description": "Couple pivots in place to open-v-right (ocho/giro prep)" },
+    { "name": "pivot-open-v-left", "description": "Couple pivots in place to open-v-left (ocho/giro prep, or exit cruzada)" },
+    { "name": "ocho", "description": "Follow steps & pivots open-v-left <-> open-v-right while Lead holds (switches system)" },
+    { "name": "giro", "description": "Both step & pivot open-v-left <-> open-v-right (keeps system)" },
+    { "name": "square-up", "description": "Pivot from open-v back to square without stepping" }
+  ],
+  "transitions": [
+    { "move": "forward-walk", "when": { "lead": "left",  "follow": "right", "facing": "square" }, "set": { "lead": "right", "follow": "left" } },
+    { "move": "forward-walk", "when": { "lead": "right", "follow": "left",  "facing": "square" }, "set": { "lead": "left",  "follow": "right" } },
+    { "move": "forward-walk", "when": { "lead": "left",  "follow": "left",  "facing": "square" }, "set": { "lead": "right", "follow": "right" } },
+    { "move": "forward-walk", "when": { "lead": "right", "follow": "right", "facing": "square" }, "set": { "lead": "left",  "follow": "left" } },
+    { "move": "forward-walk", "when": { "lead": "left",  "facing": "cruzada" }, "set": { "lead": "right", "follow": "right", "lane": "in-line", "facing": "square" } },
+    { "move": "forward-walk", "when": { "lead": "right", "facing": "cruzada" }, "set": { "lead": "left",  "follow": "right", "lane": "in-line", "facing": "square" } },
+
+    { "move": "back-walk", "when": { "lead": "left",  "follow": "right", "facing": "square" }, "set": { "lead": "right", "follow": "left" } },
+    { "move": "back-walk", "when": { "lead": "right", "follow": "left",  "facing": "square" }, "set": { "lead": "left",  "follow": "right" } },
+    { "move": "back-walk", "when": { "lead": "left",  "follow": "left",  "facing": "square" }, "set": { "lead": "right", "follow": "right" } },
+    { "move": "back-walk", "when": { "lead": "right", "follow": "right", "facing": "square" }, "set": { "lead": "left",  "follow": "left" } },
+
+    { "move": "side-left",  "when": { "lead": "right", "follow": "left",  "facing": "square" }, "set": { "lead": "left",  "follow": "right", "lane": "in-line" } },
+    { "move": "side-right", "when": { "lead": "left",  "follow": "right", "facing": "square" }, "set": { "lead": "right", "follow": "left",  "lane": "in-line" } },
+
+    { "move": "outside-right", "when": { "lead": "left",  "follow": "right", "lane": "in-line", "facing": ["square", "open-v-left"] },  "set": { "lead": "right", "follow": "left",  "lane": "outside-right", "facing": "square" } },
+    { "move": "outside-right", "when": { "lead": "left",  "follow": "left",  "lane": "in-line", "facing": ["square", "open-v-left"] },  "set": { "lead": "right", "follow": "right", "lane": "outside-right", "facing": "square" } },
+    { "move": "outside-left",  "when": { "lead": "right", "follow": "left",  "lane": "in-line", "facing": ["square", "open-v-right"] }, "set": { "lead": "left",  "follow": "right", "lane": "outside-left",  "facing": "square" } },
+    { "move": "outside-left",  "when": { "lead": "right", "follow": "right", "lane": "in-line", "facing": ["square", "open-v-right"] }, "set": { "lead": "left",  "follow": "left",  "lane": "outside-left",  "facing": "square" } },
+
+    { "move": "collect", "when": { "lead": "left",  "follow": "right", "facing": "square" }, "set": { "lead": "right", "follow": "left",  "lane": "in-line" } },
+    { "move": "collect", "when": { "lead": "right", "follow": "left",  "facing": "square" }, "set": { "lead": "left",  "follow": "right", "lane": "in-line" } },
+    { "move": "collect", "when": { "lead": "left",  "follow": "left",  "facing": "square" }, "set": { "lead": "right", "follow": "right", "lane": "in-line" } },
+    { "move": "collect", "when": { "lead": "right", "follow": "right", "facing": "square" }, "set": { "lead": "left",  "follow": "left",  "lane": "in-line" } },
+
+    { "move": "rebound", "when": { "lane": ["outside-right", "outside-left"], "facing": "square" }, "set": { "lane": "in-line" } },
+
+    { "move": "lead-weight-shift",   "when": { "lead": "left",    "facing": ["square", "cruzada"] }, "set": { "lead": "right" } },
+    { "move": "lead-weight-shift",   "when": { "lead": "right",   "facing": ["square", "cruzada"] }, "set": { "lead": "left" } },
+    { "move": "follow-weight-shift", "when": { "follow": "left",  "facing": "square" }, "set": { "follow": "right" } },
+    { "move": "follow-weight-shift", "when": { "follow": "right", "facing": "square" }, "set": { "follow": "left" } },
+
+    { "move": "cruzada",         "when": { "lead": "left",  "follow": "right", "lane": ["in-line", "outside-right"], "facing": "square" }, "set": { "lead": "right", "follow": "left", "lane": "in-line", "facing": "cruzada" } },
+    { "move": "cruzada",         "when": { "lead": "right", "follow": "right", "lane": ["in-line", "outside-right"], "facing": "square" }, "set": { "lead": "left",  "follow": "left", "lane": "in-line", "facing": "cruzada" } },
+    { "move": "crossed-cruzada", "when": { "follow": "right", "lane": ["in-line", "outside-right"], "facing": "square" }, "set": { "follow": "left", "lane": "in-line", "facing": "cruzada" } },
+
+    { "move": "pivot-open-v-right", "when": { "lane": "in-line", "facing": "square" },               "set": { "facing": "open-v-right" } },
+    { "move": "pivot-open-v-left",  "when": { "lane": "in-line", "facing": ["square", "cruzada"] },  "set": { "facing": "open-v-left" } },
+
+    { "move": "ocho", "when": { "follow": "left",  "facing": "open-v-left"  }, "set": { "follow": "right", "facing": "open-v-right" } },
+    { "move": "ocho", "when": { "follow": "right", "facing": "open-v-left"  }, "set": { "follow": "left",  "facing": "open-v-right" } },
+    { "move": "ocho", "when": { "follow": "left",  "facing": "open-v-right" }, "set": { "follow": "right", "facing": "open-v-left" } },
+    { "move": "ocho", "when": { "follow": "right", "facing": "open-v-right" }, "set": { "follow": "left",  "facing": "open-v-left" } },
+
+    { "move": "giro", "when": { "lead": "left",  "follow": "right", "facing": "open-v-left"  }, "set": { "lead": "right", "follow": "left",  "facing": "open-v-right" } },
+    { "move": "giro", "when": { "lead": "right", "follow": "left",  "facing": "open-v-left"  }, "set": { "lead": "left",  "follow": "right", "facing": "open-v-right" } },
+    { "move": "giro", "when": { "lead": "left",  "follow": "left",  "facing": "open-v-left"  }, "set": { "lead": "right", "follow": "right", "facing": "open-v-right" } },
+    { "move": "giro", "when": { "lead": "right", "follow": "right", "facing": "open-v-left"  }, "set": { "lead": "left",  "follow": "left",  "facing": "open-v-right" } },
+    { "move": "giro", "when": { "lead": "left",  "follow": "right", "facing": "open-v-right" }, "set": { "lead": "right", "follow": "left",  "facing": "open-v-left" } },
+    { "move": "giro", "when": { "lead": "right", "follow": "left",  "facing": "open-v-right" }, "set": { "lead": "left",  "follow": "right", "facing": "open-v-left" } },
+    { "move": "giro", "when": { "lead": "left",  "follow": "left",  "facing": "open-v-right" }, "set": { "lead": "right", "follow": "right", "facing": "open-v-left" } },
+    { "move": "giro", "when": { "lead": "right", "follow": "right", "facing": "open-v-right" }, "set": { "lead": "left",  "follow": "left",  "facing": "open-v-left" } },
+
+    { "move": "square-up", "when": { "facing": ["open-v-left", "open-v-right"] }, "set": { "facing": "square" } }
+  ]
+}
