@@ -1,5 +1,5 @@
 {
-  "name": "Argentine Tango (v1.1 - Free-Leg Degrees of Freedom)",
+  "name": "Argentine Tango (v1.2 - Tightened Crossed System)",
   "dimensions": {
     "lead": ["left", "right"],
     "follow": ["left", "right"],
@@ -44,15 +44,15 @@
   "transitions": [
     { "move": "forward-walk", "when": { "lead": "left",  "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left" } },
     { "move": "forward-walk", "when": { "lead": "right", "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right" } },
-    { "move": "forward-walk", "when": { "lead": "left",  "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right" } },
-    { "move": "forward-walk", "when": { "lead": "right", "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left" } },
-    { "move": "forward-walk", "when": { "lead": "left",  "facing": "cruzada", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right", "lane": "in-line", "facing": "square" } },
+    { "move": "forward-walk", "when": { "lead": "left",  "follow": "left",  "lane": ["outside-right", "outside-left"], "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right" } },
+    { "move": "forward-walk", "when": { "lead": "right", "follow": "right", "lane": ["outside-right", "outside-left"], "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left" } },
+    { "move": "forward-walk", "when": { "lead": "left",  "facing": "cruzada", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right", "lane": "outside-right", "facing": "square" } },
     { "move": "forward-walk", "when": { "lead": "right", "facing": "cruzada", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "lane": "in-line", "facing": "square" } },
 
     { "move": "back-walk", "when": { "lead": "left",  "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left" } },
     { "move": "back-walk", "when": { "lead": "right", "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right" } },
-    { "move": "back-walk", "when": { "lead": "left",  "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right" } },
-    { "move": "back-walk", "when": { "lead": "right", "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left" } },
+    { "move": "back-walk", "when": { "lead": "left",  "follow": "left",  "lane": ["outside-right", "outside-left"], "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right" } },
+    { "move": "back-walk", "when": { "lead": "right", "follow": "right", "lane": ["outside-right", "outside-left"], "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left" } },
 
     { "move": "side-left",  "when": { "lead": "right", "follow": "left",  "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "lane": "in-line" } },
     { "move": "side-right", "when": { "lead": "left",  "follow": "right", "facing": "square", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left",  "lane": "in-line" } },
