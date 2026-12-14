@@ -60,6 +60,7 @@
               <button data-cam="iso" class="cam-btn px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]">3/4</button>
               <button data-cam="side" class="cam-btn px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]">Side</button>
               <button data-cam="top" class="cam-btn px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]">Top</button>
+              <button id="recenterBtn" class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]">Center</button>
               <span id="beatReadout" class="font-mono text-[var(--muted-foreground)] ml-1">Beat 0 / 0</span>
             </div>
           </div>
@@ -642,7 +643,7 @@
     let tweenAlpha = 1;
     let tweenDurationSec = 0.42;
     let lastFrameTime = performance.now();
-    let floorShiftZ = 0, floorShiftX = 0, coupleYaw = 0, activeTurnDelta = 0;
+    let coupleX = 0, coupleZ = 0, coupleYaw = 0;
 
     function moveTurnDelta(moveName, motion) {
       if (!moveName) return 0;
@@ -662,6 +663,22 @@
     }
     function add3(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
     function mid3(a, b) { return [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5]; }
+
+    function transformSkeleton(skel, fn) {
+      const out = {};
+      for (const k of Object.keys(skel)) out[k] = fn(skel[k]);
+      return out;
+    }
+
+    function shiftCoupleFrame(frame, dx, dz) {
+      const shift = p => [p[0] + dx, p[1], p[2] + dz];
+      return {
+        ...frame,
+        lead: transformSkeleton(frame.lead, shift),
+        follow: transformSkeleton(frame.follow, shift),
+        arms: transformSkeleton(frame.arms, shift),
+      };
+    }
 
     function buildDancerSkeleton(origin, hipYaw, chestYaw, height, weightSide, opts) {
       const hipH = height * 0.52, shH = height * 0.82, headH = height * 0.94;
@@ -707,7 +724,7 @@
       return { origin, pelvis, lHip, rHip, lKnee, rKnee, lFoot, rFoot, chest, head, lSh, rSh };
     }
 
-    function buildCoupleFrame(pose, motion = 'stop') {
+    function buildCoupleFrame(pose, motion = 'stop', worldX = 0, worldZ = 0, worldYaw = 0) {
       const gap = pose.embrace === 'open' ? 0.56 : 0.34;
       const laneX = pose.lane === 'outside-right' ? 0.28 : (pose.lane === 'outside-left' ? -0.28 : 0);
       const lHipYaw = pose.facing === 'open-v-left' ? -0.35 : (pose.facing === 'open-v-right' ? 0.35 : 0);
@@ -720,11 +737,11 @@
       const fWeight = pose.follow_foot === 'left' ? -1 : 1;
       const openVal = pose.embrace === 'open' ? 1 : 0;
 
-      const lead = buildDancerSkeleton([laneX * 0.5, 0, -gap * 0.5], lHipYaw, lChestYaw, 1.78, lWeight, {
+      const leadLocal = buildDancerSkeleton([laneX * 0.5, 0, -gap * 0.5], lHipYaw, lChestYaw, 1.78, lWeight, {
         stepZ: leadStepZ, sideX: leadSideX, cross: 0, trail: 0, extFront: 0,
         leadBlock: pose.leg_space === 'lead-in-path' ? 1 : 0,
       });
-      const follow = buildDancerSkeleton([-laneX * 0.5, 0, gap * 0.5], fHipYaw, fChestYaw, 1.66, fWeight, {
+      const followLocal = buildDancerSkeleton([-laneX * 0.5, 0, gap * 0.5], fHipYaw, fChestYaw, 1.66, fWeight, {
         stepZ: -leadStepZ, sideX: -leadSideX,
         cross: pose.facing === 'cruzada' ? 1 : 0,
         trail: pose.free_leg === 'trailing-back' ? 1 : 0,
@@ -732,34 +749,37 @@
         leadBlock: 0,
       });
 
-      const handMid = add3(mid3(lead.lSh, follow.rSh), [-0.22 - openVal * 0.08, -0.14, 0]);
-      const leadLElbow = add3(mid3(lead.lSh, handMid), [-0.06, -0.14, -0.04]);
-      const followRElbow = add3(mid3(follow.rSh, handMid), [-0.06, -0.14, 0.04]);
-      const leadRHand = openVal > 0.5 ? add3(mid3(lead.rSh, follow.lSh), [0.18, -0.16, 0]) : add3(follow.chest, [0.06, -0.06, 0.08]);
-      const leadRElbow = add3(mid3(lead.rSh, leadRHand), [0.14, -0.12, 0]);
-      const followLHand = openVal > 0.5 ? leadRHand : add3(lead.rSh, [0.02, 0.02, -0.04]);
-      const followLElbow = add3(mid3(follow.lSh, followLHand), [0.12, -0.1, 0]);
+      const handMid = add3(mid3(leadLocal.lSh, followLocal.rSh), [-0.22 - openVal * 0.08, -0.14, 0]);
+      const leadLElbow = add3(mid3(leadLocal.lSh, handMid), [-0.06, -0.14, -0.04]);
+      const followRElbow = add3(mid3(followLocal.rSh, handMid), [-0.06, -0.14, 0.04]);
+      const leadRHand = openVal > 0.5 ? add3(mid3(leadLocal.rSh, followLocal.lSh), [0.18, -0.16, 0]) : add3(followLocal.chest, [0.06, -0.06, 0.08]);
+      const leadRElbow = add3(mid3(leadLocal.rSh, leadRHand), [0.14, -0.12, 0]);
+      const followLHand = openVal > 0.5 ? leadRHand : add3(leadLocal.rSh, [0.02, 0.02, -0.04]);
+      const followLElbow = add3(mid3(followLocal.lSh, followLHand), [0.12, -0.1, 0]);
 
+      const toWorld = p => add3(rotY(p, worldYaw), [worldX, 0, worldZ]);
       return {
-        lead, follow,
-        arms: { handMid, leadLElbow, followRElbow, leadRHand, leadRElbow, followLHand, followLElbow },
+        lead: transformSkeleton(leadLocal, toWorld),
+        follow: transformSkeleton(followLocal, toWorld),
+        arms: transformSkeleton({ handMid, leadLElbow, followRElbow, leadRHand, leadRElbow, followLHand, followLElbow }, toWorld),
         lWeight, fWeight, leadStepZ, leadSideX,
       };
     }
 
-    function lerpSkeleton(a, b, t) {
+    function lerpSkeleton(a, b, t, weightFrom, weightTo) {
       const out = {};
       for (const k of ['origin','pelvis','lHip','rHip','lKnee','rKnee','lFoot','rFoot','chest','head','lSh','rSh']) {
         out[k] = lerp3(a[k], b[k], t);
       }
       const arc = Math.sin(t * Math.PI);
-      if (dist3(a.lFoot, b.lFoot) > 0.03) {
-        out.lFoot = [out.lFoot[0], out.lFoot[1] + arc * 0.08, out.lFoot[2]];
-        out.lKnee = [out.lKnee[0], out.lKnee[1] + arc * 0.05, out.lKnee[2]];
-      }
-      if (dist3(a.rFoot, b.rFoot) > 0.03) {
-        out.rFoot = [out.rFoot[0], out.rFoot[1] + arc * 0.08, out.rFoot[2]];
-        out.rKnee = [out.rKnee[0], out.rKnee[1] + arc * 0.05, out.rKnee[2]];
+      if (weightTo !== weightFrom) {
+        if (weightTo < 0 && dist3(a.lFoot, b.lFoot) > 0.04) {
+          out.lFoot = [out.lFoot[0], out.lFoot[1] + arc * 0.035, out.lFoot[2]];
+          out.lKnee = [out.lKnee[0], out.lKnee[1] + arc * 0.022, out.lKnee[2]];
+        } else if (weightTo > 0 && dist3(a.rFoot, b.rFoot) > 0.04) {
+          out.rFoot = [out.rFoot[0], out.rFoot[1] + arc * 0.035, out.rFoot[2]];
+          out.rKnee = [out.rKnee[0], out.rKnee[1] + arc * 0.022, out.rKnee[2]];
+        }
       }
       return out;
     }
@@ -768,25 +788,26 @@
       const arms = {};
       for (const k of Object.keys(a.arms)) arms[k] = lerp3(a.arms[k], b.arms[k], t);
       return {
-        lead: lerpSkeleton(a.lead, b.lead, t),
-        follow: lerpSkeleton(a.follow, b.follow, t),
+        lead: lerpSkeleton(a.lead, b.lead, t, a.lWeight, b.lWeight),
+        follow: lerpSkeleton(a.follow, b.follow, t, a.fWeight, b.fWeight),
         arms,
         lWeight: b.lWeight, fWeight: b.fWeight, leadStepZ: b.leadStepZ, leadSideX: b.leadSideX,
       };
     }
 
     function project3D(p, w, h) {
-      const tx = p[0], ty = p[1] - 0.92, tz = p[2];
+      const tx = p[0], ty = p[1] - 0.88, tz = p[2];
       const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
       const x1 = tx * cy - tz * sy, z1 = tx * sy + tz * cy;
       const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
-      const y2 = ty * cp - z1 * sp, z2 = ty * sp + z1 * cp + 3.45;
+      const y2 = ty * cp - z1 * sp, z2 = ty * sp + z1 * cp + 4.15;
       const focal = Math.min(w, h) * 1.48;
-      return { x: w * 0.5 + (x1 / z2) * focal, y: h * 0.54 - (y2 / z2) * focal, z: z2 };
+      return { x: w * 0.5 + (x1 / z2) * focal, y: h * 0.55 - (y2 / z2) * focal, z: z2 };
     }
 
-    function projectDancer3D(p, w, h) {
-      return project3D(rotY(p, coupleYaw), w, h);
+    function resetCouplePosition() {
+      coupleX = 0; coupleZ = 0; coupleYaw = 0;
+      fromFrame = null; toFrame = null; lastPoseKey = ''; tweenAlpha = 1;
     }
 
     function drawFloor() {
@@ -801,17 +822,30 @@
       const activeMotion = activeMove ? (activeMove.motion || 'stop') : 'stop';
       const poseKey = `${activeGraph.key}:${nodeId}:${seqStep}:${activeMotion}`;
 
-      if (!fromFrame) {
-        fromFrame = buildCoupleFrame(node.pose, activeMotion);
+      if (!fromFrame || (seqStep === 0 && poseKey !== lastPoseKey)) {
+        coupleX = 0; coupleZ = 0; coupleYaw = 0;
+        fromFrame = buildCoupleFrame(node.pose, activeMotion, 0, 0, 0);
         toFrame = fromFrame;
         lastPoseKey = poseKey;
-        activeTurnDelta = 0;
         tweenAlpha = 1;
       } else if (poseKey !== lastPoseKey) {
         fromFrame = tweenAlpha < 1 ? lerpCoupleFrame(fromFrame, toFrame, tweenAlpha) : toFrame;
-        toFrame = buildCoupleFrame(node.pose, activeMotion);
+        const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rebound') ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rock') ? -1 : 0);
+        const leadSideX = activeMotion === 'side-left' ? -1 : (activeMotion === 'side-right' ? 1 : 0);
+        const turn = moveTurnDelta(activeMove ? activeMove.move : '', activeMotion);
+        const stepVec = rotY([leadSideX * 0.14, 0, leadStepZ * 0.24], coupleYaw + turn * 0.5);
+        coupleX += stepVec[0];
+        coupleZ += stepVec[2];
+        coupleYaw += turn;
+
+        if (Math.hypot(coupleX, coupleZ) > 1.45) {
+          const dx = -coupleX * 1.4, dz = -coupleZ * 1.4;
+          coupleX += dx; coupleZ += dz;
+          fromFrame = shiftCoupleFrame(fromFrame, dx, dz);
+        }
+
+        toFrame = buildCoupleFrame(node.pose, activeMotion, coupleX, coupleZ, coupleYaw);
         lastPoseKey = poseKey;
-        activeTurnDelta = moveTurnDelta(activeMove ? activeMove.move : '', activeMotion);
         const beatSec = 60 / Number(bpmSlider.value);
         const ticks = activeMove ? (activeMove.ticks || 2) : 2;
         tweenDurationSec = playing ? Math.max(0.14, beatSec * (ticks / 2) * 0.94) : 0.42;
@@ -821,28 +855,26 @@
       const frame = tweenAlpha < 1 ? lerpCoupleFrame(fromFrame, toFrame, tweenAlpha) : toFrame;
       const { lead, follow, arms } = frame;
 
-      const gzOff = ((floorShiftZ % 0.3) + 0.3) % 0.3;
-      const gxOff = ((floorShiftX % 0.3) + 0.3) % 0.3;
-      ctx.strokeStyle = pal.border; ctx.globalAlpha = 0.28; ctx.lineWidth = 1;
-      for (let g = -1.2; g <= 1.21; g += 0.3) {
-        const gx = g + gxOff - 0.15, gz = g + gzOff - 0.15;
-        const a = project3D([gx, 0, -1.2], w, h), b = project3D([gx, 0, 1.2], w, h);
+      for (let g = -1.8; g <= 1.81; g += 0.3) {
+        const isAxis = Math.abs(g) < 0.01;
+        ctx.strokeStyle = pal.border; ctx.globalAlpha = isAxis ? 0.55 : 0.26; ctx.lineWidth = isAxis ? 1.5 : 1;
+        const a = project3D([g, 0, -1.8], w, h), b = project3D([g, 0, 1.8], w, h);
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        const c = project3D([-1.2, 0, gz], w, h), d = project3D([1.2, 0, gz], w, h);
+        const c = project3D([-1.8, 0, g], w, h), d = project3D([1.8, 0, g], w, h);
         ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
       }
       ctx.globalAlpha = 1;
 
       const leadColor = pal.groups.parallel, followColor = pal.groups.crossed;
       for (const [dancer, col, wSide] of [[lead, leadColor, frame.lWeight], [follow, followColor, frame.fWeight]]) {
-        const sh = projectDancer3D([dancer.origin[0], 0, dancer.origin[2]], w, h);
+        const sh = project3D([dancer.origin[0], 0, dancer.origin[2]], w, h);
         ctx.fillStyle = pal.border; ctx.globalAlpha = 0.28;
-        ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
         const wf = wSide < 0 ? dancer.lFoot : dancer.rFoot;
-        const wp = projectDancer3D([wf[0], 0.01, wf[2]], w, h);
+        const wp = project3D([wf[0], 0.01, wf[2]], w, h);
         ctx.strokeStyle = col; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(wp.x, wp.y, 11, 5, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(wp.x, wp.y, 10, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
       }
 
       const primitives = [];
@@ -854,13 +886,13 @@
           [d.lSh, d.rSh, 4.0], ...armSegs,
         ];
         for (const [a, b, lw] of segs) {
-          const pa = projectDancer3D(a, w, h), pb = projectDancer3D(b, w, h);
+          const pa = project3D(a, w, h), pb = project3D(b, w, h);
           primitives.push({ kind: 'line', z: (pa.z + pb.z) * 0.5, pa, pb, lw, col });
         }
-        const ph = projectDancer3D(d.head, w, h);
-        primitives.push({ kind: 'head', z: ph.z, p: ph, r: Math.max(7, 36 / ph.z), col });
+        const ph = project3D(d.head, w, h);
+        primitives.push({ kind: 'head', z: ph.z, p: ph, r: Math.max(6.5, 36 / ph.z), col });
         for (const [ft, isW] of [[d.lFoot, d === lead ? frame.lWeight < 0 : frame.fWeight < 0], [d.rFoot, d === lead ? frame.lWeight > 0 : frame.fWeight > 0]]) {
-          const pf = projectDancer3D(ft, w, h);
+          const pf = project3D(ft, w, h);
           primitives.push({ kind: 'foot', z: pf.z, p: pf, weighted: isW, col });
         }
       }
@@ -916,6 +948,10 @@
         drawFloor();
       });
     });
+    document.getElementById('recenterBtn').addEventListener('click', () => {
+      resetCouplePosition();
+      drawFloor();
+    });
 
     function animLoop(now) {
       const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
@@ -923,12 +959,6 @@
       if (tweenAlpha < 1) {
         const step = Math.min(1 - tweenAlpha, dt / tweenDurationSec);
         tweenAlpha += step;
-        if (toFrame) {
-          const travel = rotY([toFrame.leadSideX * 0.24, 0, toFrame.leadStepZ * 0.28], coupleYaw);
-          floorShiftX -= travel[0] * step;
-          floorShiftZ -= travel[2] * step;
-          coupleYaw += activeTurnDelta * step;
-        }
         drawFloor();
       }
       requestAnimationFrame(animLoop);
