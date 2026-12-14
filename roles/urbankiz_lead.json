@@ -1,0 +1,74 @@
+{
+  "name": "Urban Kiz Lead",
+  "role": "lead",
+  "dimensions": {
+    "foot": ["left", "right"],
+    "lane": ["in-line", "outside-right", "outside-left"],
+    "embrace": ["close", "open"],
+    "frame": ["neutral", "blocked", "saida"]
+  },
+  "seed_states": [
+    { "foot": "left",  "lane": "in-line", "embrace": "close", "frame": "neutral" },
+    { "foot": "right", "lane": "in-line", "embrace": "close", "frame": "neutral" }
+  ],
+  "moves": [
+    { "name": "march-forward", "description": "Linear 1-beat forward march (2 ticks)" },
+    { "name": "slow-march", "description": "2-beat slow forward walk (4 ticks — lets follow double-time!)" },
+    { "name": "contra-tempo-forward", "description": "Half-beat syncopated forward step (1 tick)" },
+    { "name": "march-back", "description": "Linear 1-beat backward march (2 ticks)" },
+    { "name": "side-left", "description": "Linear step left onto left foot" },
+    { "name": "side-right", "description": "Linear step right onto right foot" },
+    { "name": "saida-right", "description": "Step forward into outside-right saida" },
+    { "name": "saida-left", "description": "Step forward into outside-left saida" },
+    { "name": "close-saida", "description": "Close saida back to in-line neutral frame" },
+    { "name": "block", "description": "Half-beat sharp frame block / linear stop (1 tick)" },
+    { "name": "release-block", "description": "Half-beat release from blocked frame (1 tick)" },
+    { "name": "tap-check", "description": "Half-beat tap/check without weight transfer (1 tick)" },
+    { "name": "weight-shift", "description": "Stationary weight transfer (2 ticks)" },
+    { "name": "tarraxinha-hold", "description": "Grounded 1-beat close-embrace isolation hold" },
+    { "name": "pivot-redirect-right", "description": "Linear redirect / pivot to lead's right" },
+    { "name": "pivot-redirect-left", "description": "Linear redirect / pivot to lead's left" },
+    { "name": "open-frame", "description": "Open Urban Kiz frame from close to open" },
+    { "name": "close-frame", "description": "Close Urban Kiz frame from open to close" }
+  ],
+  "transitions": [
+    { "move": "march-forward", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" },       "when": { "foot": "left",  "lane": "in-line",       "frame": "neutral" }, "set": { "foot": "right" } },
+    { "move": "march-forward", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" },       "when": { "foot": "right", "lane": "in-line",       "frame": "neutral" }, "set": { "foot": "left" } },
+    { "move": "march-forward", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-right" }, "when": { "foot": "left",  "lane": "outside-right", "frame": "saida" },   "set": { "foot": "right" } },
+    { "move": "march-forward", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-right" }, "when": { "foot": "right", "lane": "outside-right", "frame": "saida" },   "set": { "foot": "left" } },
+    { "move": "march-forward", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-left" },  "when": { "foot": "left",  "lane": "outside-left",  "frame": "saida" },   "set": { "foot": "right" } },
+    { "move": "march-forward", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-left" },  "when": { "foot": "right", "lane": "outside-left",  "frame": "saida" },   "set": { "foot": "left" } },
+
+    { "move": "slow-march", "duration": 4, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "frame": "neutral" }, "set": { "foot": "right" } },
+    { "move": "slow-march", "duration": 4, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "frame": "neutral" }, "set": { "foot": "left" } },
+
+    { "move": "contra-tempo-forward", "duration": 1, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "frame": "neutral" }, "set": { "foot": "right" } },
+    { "move": "contra-tempo-forward", "duration": 1, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "frame": "neutral" }, "set": { "foot": "left" } },
+
+    { "move": "march-back", "duration": 2, "interface": { "motion": "back", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "frame": "neutral" }, "set": { "foot": "right" } },
+    { "move": "march-back", "duration": 2, "interface": { "motion": "back", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "frame": "neutral" }, "set": { "foot": "left" } },
+
+    { "move": "side-left",  "duration": 2, "interface": { "motion": "side-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "frame": "neutral" }, "set": { "foot": "left" } },
+    { "move": "side-right", "duration": 2, "interface": { "motion": "side-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "frame": "neutral" }, "set": { "foot": "right" } },
+
+    { "move": "saida-right", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-right" }, "when": { "foot": "left",  "lane": "in-line", "frame": "neutral" }, "set": { "foot": "right", "lane": "outside-right", "frame": "saida" } },
+    { "move": "saida-left",  "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-left" },  "when": { "foot": "right", "lane": "in-line", "frame": "neutral" }, "set": { "foot": "left",  "lane": "outside-left",  "frame": "saida" } },
+
+    { "move": "close-saida", "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "frame": "saida" }, "set": { "foot": "right", "lane": "in-line", "frame": "neutral" } },
+    { "move": "close-saida", "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "frame": "saida" }, "set": { "foot": "left",  "lane": "in-line", "frame": "neutral" } },
+
+    { "move": "block",         "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "neutral" }, "set": { "frame": "blocked" } },
+    { "move": "release-block", "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "blocked" }, "set": { "frame": "neutral" } },
+
+    { "move": "tap-check",       "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "neutral" }, "set": {} },
+    { "move": "weight-shift",    "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "frame": "neutral" }, "set": { "foot": "right" } },
+    { "move": "weight-shift",    "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "frame": "neutral" }, "set": { "foot": "left" } },
+    { "move": "tarraxinha-hold", "duration": 2, "interface": { "motion": "stop", "embrace": "close", "lane": "in-line" }, "when": { "lane": "in-line", "embrace": "close", "frame": "neutral" }, "set": {} },
+
+    { "move": "pivot-redirect-right", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "neutral" }, "set": {} },
+    { "move": "pivot-redirect-left",  "duration": 2, "interface": { "motion": "pivot-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "neutral" }, "set": {} },
+
+    { "move": "open-frame",  "duration": 2, "interface": { "motion": "stop", "embrace": "open",  "lane": "in-line" }, "when": { "lane": "in-line", "embrace": "close", "frame": "neutral" }, "set": { "embrace": "open" } },
+    { "move": "close-frame", "duration": 2, "interface": { "motion": "stop", "embrace": "close", "lane": "in-line" }, "when": { "lane": "in-line", "embrace": "open",  "frame": "neutral" }, "set": { "embrace": "close" } }
+  ]
+}
