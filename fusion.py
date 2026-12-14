@@ -207,6 +207,7 @@ class JointMove:
     follow_move: str
     ticks: int
     next_state: FusionState
+    motion: str = "stop"
 
     @property
     def name(self) -> str:
@@ -312,7 +313,15 @@ class FusionGraph:
                     lead_iface=shared if l_rem > 0 else EMPTY_INTERFACE,
                     follow_iface=shared if f_rem > 0 else EMPTY_INTERFACE,
                 )
-                joint.append(JointMove(lead_move=l_name, follow_move=f_name, ticks=dt, next_state=nxt_state))
+                joint.append(
+                    JointMove(
+                        lead_move=l_name,
+                        follow_move=f_name,
+                        ticks=dt,
+                        next_state=nxt_state,
+                        motion=shared.motion[0] if shared.motion else "stop",
+                    )
+                )
 
         return joint
 
