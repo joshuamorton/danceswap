@@ -359,11 +359,10 @@
     function scheduleNextTick() {
       if (!playing || !activeSeq) return;
       const isLoop = activeSeq.nodes[0] === activeSeq.nodes[activeSeq.nodes.length - 1];
-      const upcomingIdx = seqStep >= activeSeq.moves.length ? 0 : seqStep;
       const bpm = Number(bpmSlider.value);
       const msPerBeat = 60000 / bpm;
-      const nextMove = activeSeq.moves[upcomingIdx] || { ticks: 2 };
-      const delay = msPerBeat * (nextMove.ticks / 2);
+      const curMove = seqStep > 0 ? activeSeq.moves[seqStep - 1] : null;
+      const delay = msPerBeat * ((curMove ? curMove.ticks : 2) / 2);
       playTimer = setTimeout(() => {
         if (!playing || !activeSeq) return;
         if (isLoop && seqStep >= activeSeq.moves.length) seqStep = 1;
@@ -381,6 +380,11 @@
       } else {
         playing = true;
         playBtn.textContent = 'Pause';
+        if (seqStep === 0 && activeSeq.moves.length > 0) {
+          seqStep = 1;
+          updateBeatUI();
+          drawAll();
+        }
         scheduleNextTick();
       }
     });
@@ -473,7 +477,7 @@
               ['pivot-open-v-left', 2],
               ['ocho-cortado-rock', 1],
               ['ocho-cortado-rebound', 1],
-              ['cruzada', 4],
+              ['cruzada', 2],
               ['forward-walk', 2],
               ['side-right', 2],
             ]);
@@ -810,7 +814,7 @@
         activeTurnDelta = moveTurnDelta(activeMove ? activeMove.move : '', activeMotion);
         const beatSec = 60 / Number(bpmSlider.value);
         const ticks = activeMove ? (activeMove.ticks || 2) : 2;
-        tweenDurationSec = playing ? Math.max(0.14, beatSec * (ticks / 2) * 0.85) : 0.42;
+        tweenDurationSec = playing ? Math.max(0.14, beatSec * (ticks / 2) * 0.94) : 0.42;
         tweenAlpha = 0;
       }
 
