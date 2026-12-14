@@ -221,9 +221,17 @@ def main() -> None:
     p_fuse.add_argument("--loops", action="store_true", help="Run random walk to discover common fusion loops")
     p_fuse.add_argument("--walk-steps", type=int, default=12000)
 
+    p_viz = sub.add_parser("export-viz", help="Export interactive web visualizer HTML with all graphs")
+    p_viz.add_argument("--out", type=Path, default=Path("danceswap_visualizer.html"), help="Output HTML path")
+
     args = parser.parse_args()
     if args.cmd == "fuse":
         cmd_fuse(args)
+        return
+    if args.cmd == "export-viz":
+        from viz import export_html
+        out = export_html(args.out)
+        print(f"Exported interactive visualizer -> {out.resolve()} ({out.stat().st_size:,} bytes)")
         return
 
     model = ConfigDanceModel.from_json(args.style)

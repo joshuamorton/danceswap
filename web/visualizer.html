@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Danceswap Interactive Visualizer</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-4">
+  <div class="max-w-7xl mx-auto space-y-3 min-w-0">
+    <!-- Top Header & Graph Switcher -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3 min-w-0">
+        <span class="font-semibold text-base tracking-tight">Danceswap</span>
+        <select id="graphSelect" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs font-medium max-w-full"></select>
+      </div>
+      <div id="statsBar" class="flex flex-wrap items-center gap-2 text-xs font-mono"></div>
+    </div>
+
+    <!-- Showcase Presets -->
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <span class="text-[var(--muted-foreground)] font-medium">Presets:</span>
+      <button data-preset="salida" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">8-Count Salida Básica</button>
+      <button data-preset="crossed-to-parallel" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Crossed → Parallel (No Weight Shift)</button>
+      <button data-preset="tango-boleo" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Tango Back Boleo Loop</button>
+      <button data-preset="uk-tango-boleo" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Fusion: UK Block → Tango Back Boleo</button>
+      <button data-preset="uk-tango-slow" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Fusion: UK Slow-March × Tango Double-Time</button>
+    </div>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
+      <!-- Left: Interactive State Graph -->
+      <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col gap-2 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-medium">State Graph <span class="text-[var(--muted-foreground)] font-normal">(click = Start, Shift+click = End, drag = move)</span></span>
+          <div id="legend" class="flex flex-wrap items-center gap-2.5 text-xs"></div>
+        </div>
+        <div class="relative w-full h-[380px] sm:h-[460px] rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+          <canvas id="graphCanvas" class="w-full h-full block cursor-grab"></canvas>
+          <div id="hoverTip" class="hidden pointer-events-none absolute top-2 left-2 max-w-[90%] px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-mono shadow-sm"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+          <span id="selectedInfo" class="truncate">Click any node to inspect its state &amp; legal moves.</span>
+          <div class="flex items-center gap-2">
+            <button id="setAsEndBtn" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]">Set Hovered/Start as End</button>
+            <button id="resetLayoutBtn" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]">Reset Layout</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Top-Down Floor Animator + Live Gap-Filler -->
+      <div class="lg:col-span-5 flex flex-col gap-3 min-w-0">
+        <!-- Top-Down Dancer Floor Animator -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 min-w-0">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-medium">Top-Down Floor View</span>
+            <span id="beatReadout" class="font-mono text-[var(--muted-foreground)]">Beat 0 / 0</span>
+          </div>
+          <div class="w-full h-[210px] rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+            <canvas id="floorCanvas" class="w-full h-full block"></canvas>
+          </div>
+          <div id="currentMoveBanner" class="text-xs font-mono px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] truncate text-[var(--foreground)]">Select or run a bridge sequence below</div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <button id="prevBtn" class="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]">Prev</button>
+              <button id="playBtn" class="px-3 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">Play</button>
+              <button id="nextBtn" class="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]">Next</button>
+            </div>
+            <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+              BPM <input id="bpmSlider" type="range" min="45" max="150" value="90" class="w-20 accent-[var(--primary)]" />
+              <span id="bpmVal" class="font-mono tabular-nums text-[var(--foreground)] w-7">90</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Live Gap-Filler -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2.5 min-w-0 flex-1 flex flex-col">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-medium">Gap-Filler (Live BFS)</span>
+            <button id="findBtn" class="px-3 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">Find Bridges</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <label class="flex flex-col gap-1 min-w-0">
+              <span class="text-[var(--muted-foreground)]">Start State</span>
+              <select id="startSelect" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2 py-1 font-mono text-xs w-full"></select>
+            </label>
+            <label class="flex flex-col gap-1 min-w-0">
+              <span class="text-[var(--muted-foreground)]">End State</span>
+              <select id="endSelect" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2 py-1 font-mono text-xs w-full"></select>
+            </label>
+            <label class="flex flex-col gap-1 min-w-0">
+              <span class="text-[var(--muted-foreground)]">Must Include Move</span>
+              <select id="mustSelect" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2 py-1 font-mono text-xs w-full"></select>
+            </label>
+            <label class="flex flex-col gap-1 min-w-0">
+              <span class="text-[var(--muted-foreground)]">Forbid Move</span>
+              <select id="forbidSelect" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2 py-1 font-mono text-xs w-full"></select>
+            </label>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+              Max steps
+              <input id="maxStepsSlider" type="range" min="2" max="6" value="4" class="w-24 accent-[var(--primary)]" />
+              <span id="maxStepsVal" class="font-mono text-[var(--foreground)]">4</span>
+            </label>
+            <span id="bridgeCount" class="text-[var(--muted-foreground)] font-mono">0 results</span>
+          </div>
+          <div id="bridgeList" class="space-y-1.5 overflow-y-auto max-h-[210px] pr-1 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DANCESWAP_DATA = /*__DANCESWAP_DATA__*/{};
+
+    // Theme helpers (re-read live on themechange)
+    function cssVar(name, fallback) {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fallback;
+    }
+
+    function getPalette() {
+      return {
+        bg: cssVar('--background', '#0f172a'),
+        card: cssVar('--card', '#1e293b'),
+        border: cssVar('--border', '#334155'),
+        fg: cssVar('--foreground', '#f8fafc'),
+        muted: cssVar('--muted-foreground', '#94a3b8'),
+        primary: cssVar('--primary', '#38bdf8'),
+        success: cssVar('--success', '#22c55e'),
+        warning: cssVar('--warning', '#f59e0b'),
+        groups: {
+          parallel: cssVar('--chart-1', '#38bdf8'),
+          crossed:  cssVar('--chart-2', '#f59e0b'),
+          'open-v': cssVar('--chart-3', '#a855f7'),
+          cruzada:  cssVar('--chart-4', '#ec4899'),
+          primed:   cssVar('--chart-5', '#ef4444'),
+          async:    cssVar('--chart-6', '#14b8a6'),
+        }
+      };
+    }
+
+    // App State
+    let activeGraph = DANCESWAP_DATA.graphs[0];
+    let nodeCoords = [];
+    let adjOut = [];
+    let startId = 0;
+    let endId = 0;
+    let hoveredId = -1;
+    let dragId = -1;
+    let activeSeq = null; // { nodes: [id...], moves: [{name, ticks}...] }
+    let seqStep = 0;
+    let playing = false;
+    let playTimer = null;
+
+    // DOM refs
+    const graphSelect = document.getElementById('graphSelect');
+    const statsBar = document.getElementById('statsBar');
+    const legendEl = document.getElementById('legend');
+    const graphCanvas = document.getElementById('graphCanvas');
+    const floorCanvas = document.getElementById('floorCanvas');
+    const hoverTip = document.getElementById('hoverTip');
+    const selectedInfo = document.getElementById('selectedInfo');
+    const startSelect = document.getElementById('startSelect');
+    const endSelect = document.getElementById('endSelect');
+    const mustSelect = document.getElementById('mustSelect');
+    const forbidSelect = document.getElementById('forbidSelect');
+    const maxStepsSlider = document.getElementById('maxStepsSlider');
+    const maxStepsVal = document.getElementById('maxStepsVal');
+    const bridgeCount = document.getElementById('bridgeCount');
+    const bridgeList = document.getElementById('bridgeList');
+    const beatReadout = document.getElementById('beatReadout');
+    const currentMoveBanner = document.getElementById('currentMoveBanner');
+    const playBtn = document.getElementById('playBtn');
+    const bpmSlider = document.getElementById('bpmSlider');
+    const bpmVal = document.getElementById('bpmVal');
+
+    function initGraphDropdown() {
+      graphSelect.innerHTML = '';
+      DANCESWAP_DATA.graphs.forEach((g, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = g.title;
+        graphSelect.appendChild(opt);
+      });
+    }
+
+    function loadGraph(index) {
+      stopPlayback();
+      activeGraph = DANCESWAP_DATA.graphs[index];
+      nodeCoords = activeGraph.nodes.map(n => ({ x: n.x, y: n.y }));
+      adjOut = activeGraph.nodes.map(() => []);
+      activeGraph.edges.forEach(([u, v, move, ticks]) => {
+        adjOut[u].push({ to: v, move, ticks });
+      });
+
+      startId = 0;
+      endId = activeGraph.nodes.length > 1 ? 1 : 0;
+      hoveredId = -1;
+      activeSeq = null;
+      seqStep = 0;
+
+      renderStats();
+      renderLegend();
+      populateSelectors();
+      runBridgeSearch();
+      drawAll();
+    }
+
+    function renderStats() {
+      const s = activeGraph.stats;
+      const pills = [
+        `${s.states} states`,
+        `${s.moves} moves`,
+        `SCC: ${s.sccs}`,
+        `diam: ${s.diameter}`,
+        `desyncs: ${s.embrace_desyncs}`,
+      ];
+      statsBar.innerHTML = pills.map(p =>
+        `<span class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${p}</span>`
+      ).join('');
+    }
+
+    function renderLegend() {
+      const pal = getPalette();
+      const present = [...new Set(activeGraph.nodes.map(n => n.group))];
+      legendEl.innerHTML = present.map(g =>
+        `<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${pal.groups[g] || pal.primary}"></span><span class="text-[var(--muted-foreground)]">${g}</span></span>`
+      ).join('');
+    }
+
+    function populateSelectors() {
+      const nodeOpts = activeGraph.nodes.map(n => `<option value="${n.id}">#${n.id} ${n.short} — ${n.label}</option>`).join('');
+      startSelect.innerHTML = nodeOpts;
+      endSelect.innerHTML = nodeOpts;
+      startSelect.value = startId;
+      endSelect.value = endId;
+
+      const moveOpts = `<option value="">(any)</option>` + activeGraph.moves.map(m => `<option value="${m}">${m}</option>`).join('');
+      mustSelect.innerHTML = moveOpts;
+      forbidSelect.innerHTML = moveOpts;
+    }
+
+    function edgeMatchesMove(moveStr, filterName) {
+      if (!filterName) return true;
+      if (moveStr === filterName) return true;
+      return moveStr.includes(`L:${filterName} `) || moveStr.includes(`F:${filterName} `);
+    }
+
+    function findBridges(sId, eId, maxSteps, mustMove, forbidMove, maxResults = 12) {
+      const results = [];
+      const seen = new Set();
+      const queue = [{ curr: sId, nodes: [sId], moves: [], ticks: 0 }];
+      let expanded = 0;
+      const MAX_EXPAND = 25000;
+
+      while (queue.length > 0 && results.length < maxResults && expanded < MAX_EXPAND) {
+        const item = queue.shift();
+        expanded++;
+        const depth = item.moves.length;
+
+        if (depth >= 1 && item.curr === eId) {
+          if (!mustMove || item.moves.some(m => edgeMatchesMove(m.move, mustMove))) {
+            const key = item.moves.map(m => m.move).join('|');
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({ nodes: item.nodes, moves: item.moves, ticks: item.ticks });
+            }
+          }
+        }
+        if (depth >= maxSteps) continue;
+
+        for (const edge of adjOut[item.curr]) {
+          if (forbidMove && edgeMatchesMove(edge.move, forbidMove)) continue;
+          // Simple path (except closing loop onto eId)
+          if (edge.to !== eId && item.nodes.includes(edge.to)) continue;
+          queue.push({
+            curr: edge.to,
+            nodes: [...item.nodes, edge.to],
+            moves: [...item.moves, { move: edge.move, ticks: edge.ticks }],
+            ticks: item.ticks + edge.ticks,
+          });
+        }
+      }
+      return results;
+    }
+
+    function runBridgeSearch() {
+      startId = Number(startSelect.value);
+      endId = Number(endSelect.value);
+      const maxSteps = Number(maxStepsSlider.value);
+      const mustMove = mustSelect.value;
+      const forbidMove = forbidSelect.value;
+
+      const bridges = findBridges(startId, endId, maxSteps, mustMove, forbidMove, 14);
+      bridgeCount.textContent = `${bridges.length} found`;
+      bridgeList.innerHTML = '';
+
+      if (bridges.length === 0) {
+        bridgeList.innerHTML = `<div class="text-[var(--muted-foreground)] py-2">No bridge found within ${maxSteps} steps. Try increasing max steps or clearing filters.</div>`;
+        activeSeq = null;
+        seqStep = 0;
+        updateBeatUI();
+        drawAll();
+        return;
+      }
+
+      bridges.forEach((seq, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition font-mono';
+        btn.innerHTML = `<div class="flex items-center justify-between text-[var(--muted-foreground)] mb-0.5"><span>#${idx + 1} · ${seq.moves.length} steps (${seq.ticks} ticks)</span><span>${seq.nodes[0] === seq.nodes[seq.nodes.length - 1] ? '[LOOP]' : ''}</span></div><div class="text-[var(--foreground)] break-words">${seq.moves.map(m => m.move).join(' → ')}</div>`;
+        btn.addEventListener('click', () => selectSequence(seq));
+        bridgeList.appendChild(btn);
+      });
+
+      selectSequence(bridges[0]);
+    }
+
+    function selectSequence(seq) {
+      stopPlayback();
+      activeSeq = seq;
+      seqStep = 0;
+      updateBeatUI();
+      drawAll();
+    }
+
+    function updateBeatUI() {
+      if (!activeSeq) {
+        beatReadout.textContent = 'Beat 0 / 0';
+        currentMoveBanner.textContent = `State: ${activeGraph.nodes[startId]?.label || ''}`;
+        return;
+      }
+      const total = activeSeq.moves.length;
+      beatReadout.textContent = `Step ${seqStep} / ${total} (${activeSeq.ticks} ticks)`;
+      if (seqStep === 0) {
+        currentMoveBanner.textContent = `START · ${activeGraph.nodes[activeSeq.nodes[0]].short}`;
+      } else {
+        const mv = activeSeq.moves[seqStep - 1];
+        const nd = activeGraph.nodes[activeSeq.nodes[seqStep]];
+        currentMoveBanner.textContent = `${seqStep}. ${mv.move}  →  ${nd.short}`;
+      }
+    }
+
+    // Playback
+    function stopPlayback() {
+      playing = false;
+      playBtn.textContent = 'Play';
+      if (playTimer) { clearTimeout(playTimer); playTimer = null; }
+    }
+
+    function scheduleNextTick() {
+      if (!playing || !activeSeq) return;
+      const bpm = Number(bpmSlider.value);
+      const msPerBeat = 60000 / bpm;
+      const nextMove = activeSeq.moves[seqStep] || { ticks: 2 };
+      const delay = msPerBeat * (nextMove.ticks / 2);
+      playTimer = setTimeout(() => {
+        if (!playing || !activeSeq) return;
+        seqStep = (seqStep + 1) % activeSeq.nodes.length;
+        updateBeatUI();
+        drawAll();
+        scheduleNextTick();
+      }, delay);
+    }
+
+    playBtn.addEventListener('click', () => {
+      if (!activeSeq) return;
+      if (playing) {
+        stopPlayback();
+      } else {
+        playing = true;
+        playBtn.textContent = 'Pause';
+        scheduleNextTick();
+      }
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (!activeSeq) return;
+      stopPlayback();
+      seqStep = (seqStep - 1 + activeSeq.nodes.length) % activeSeq.nodes.length;
+      updateBeatUI();
+      drawAll();
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      if (!activeSeq) return;
+      stopPlayback();
+      seqStep = (seqStep + 1) % activeSeq.nodes.length;
+      updateBeatUI();
+      drawAll();
+    });
+
+    bpmSlider.addEventListener('input', () => { bpmVal.textContent = bpmSlider.value; });
+    maxStepsSlider.addEventListener('input', () => { maxStepsVal.textContent = maxStepsSlider.value; });
+    document.getElementById('findBtn').addEventListener('click', runBridgeSearch);
+    startSelect.addEventListener('change', runBridgeSearch);
+    endSelect.addEventListener('change', runBridgeSearch);
+    mustSelect.addEventListener('change', runBridgeSearch);
+    forbidSelect.addEventListener('change', runBridgeSearch);
+    graphSelect.addEventListener('change', () => loadGraph(Number(graphSelect.value)));
+
+    document.getElementById('resetLayoutBtn').addEventListener('click', () => {
+      nodeCoords = activeGraph.nodes.map(n => ({ x: n.x, y: n.y }));
+      drawGraph();
+    });
+
+    document.getElementById('setAsEndBtn').addEventListener('click', () => {
+      const target = hoveredId >= 0 ? hoveredId : startId;
+      endId = target;
+      endSelect.value = endId;
+      runBridgeSearch();
+    });
+
+    // Presets
+    function findNodeByLabel(substr) {
+      const idx = activeGraph.nodes.findIndex(n => n.label.includes(substr));
+      return idx >= 0 ? idx : 0;
+    }
+
+    function applyManualSequence(graphKey, startSubstr, moveList) {
+      const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === graphKey);
+      if (gIdx < 0) return;
+      graphSelect.value = gIdx;
+      loadGraph(gIdx);
+      let curr = findNodeByLabel(startSubstr);
+      const nodes = [curr];
+      const moves = [];
+      let ticks = 0;
+      for (const mvName of moveList) {
+        const edge = adjOut[curr].find(e => e.move === mvName);
+        if (!edge) break;
+        curr = edge.to;
+        nodes.push(curr);
+        moves.push({ move: edge.move, ticks: edge.ticks });
+        ticks += edge.ticks;
+      }
+      startId = nodes[0];
+      endId = nodes[nodes.length - 1];
+      startSelect.value = startId;
+      endSelect.value = endId;
+      const seq = { nodes, moves, ticks };
+      bridgeCount.textContent = 'preset loaded';
+      bridgeList.innerHTML = `<div class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--primary)] font-mono text-xs">${moves.map(m => m.move).join(' → ')}</div>`;
+      selectSequence(seq);
+    }
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.preset;
+        if (p === 'salida') {
+          applyManualSequence('tango', 'lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear',
+            ['back-walk', 'side-left', 'outside-right', 'forward-walk', 'cruzada', 'forward-walk', 'side-right', 'collect']);
+        } else if (p === 'crossed-to-parallel') {
+          const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === 'tango');
+          graphSelect.value = gIdx; loadGraph(gIdx);
+          startSelect.value = findNodeByLabel('lead=left, follow=left, lane=outside-right, facing=square, follow_free_leg=collected');
+          endSelect.value = findNodeByLabel('lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected');
+          mustSelect.value = 'crossed-cruzada';
+          forbidSelect.value = 'lead-weight-shift';
+          maxStepsSlider.value = 3; maxStepsVal.textContent = '3';
+          runBridgeSearch();
+        } else if (p === 'tango-boleo') {
+          const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === 'tango');
+          graphSelect.value = gIdx; loadGraph(gIdx);
+          const s = findNodeByLabel('lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected');
+          startSelect.value = s; endSelect.value = s;
+          mustSelect.value = 'back-boleo'; forbidSelect.value = '';
+          maxStepsSlider.value = 4; maxStepsVal.textContent = '4';
+          runBridgeSearch();
+        } else if (p === 'uk-tango-boleo') {
+          const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === 'uk_tango');
+          graphSelect.value = gIdx; loadGraph(gIdx);
+          startSelect.value = 0; endSelect.value = 0;
+          mustSelect.value = 'back-boleo'; forbidSelect.value = '';
+          maxStepsSlider.value = 4; maxStepsVal.textContent = '4';
+          runBridgeSearch();
+        } else if (p === 'uk-tango-slow') {
+          const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === 'uk_tango');
+          graphSelect.value = gIdx; loadGraph(gIdx);
+          startSelect.value = 0; endSelect.value = 0;
+          mustSelect.value = 'slow-march'; forbidSelect.value = '';
+          maxStepsSlider.value = 3; maxStepsVal.textContent = '3';
+          runBridgeSearch();
+        }
+      });
+    });
+
+    // Canvas Sizing Helper
+    function resizeCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(100, Math.floor(rect.width));
+      const h = Math.max(100, Math.floor(rect.height));
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    // Draw State Graph
+    function drawGraph() {
+      const { ctx, w, h } = resizeCanvas(graphCanvas);
+      const pal = getPalette();
+      ctx.clearRect(0, 0, w, h);
+
+      // Deduplicate undirected pairs for background edges
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = pal.border;
+      ctx.globalAlpha = 0.45;
+      const drawnPairs = new Set();
+      for (const [u, v] of activeGraph.edges) {
+        const key = u < v ? `${u}-${v}` : `${v}-${u}`;
+        if (drawnPairs.has(key) || u === v) continue;
+        drawnPairs.add(key);
+        const a = nodeCoords[u], b = nodeCoords[v];
+        ctx.beginPath();
+        ctx.moveTo(a.x * w, a.y * h);
+        ctx.lineTo(b.x * w, b.y * h);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // Highlight active sequence edges
+      const activeNodeSet = new Set();
+      if (activeSeq) {
+        activeSeq.nodes.forEach(id => activeNodeSet.add(id));
+        for (let i = 0; i < activeSeq.moves.length; i++) {
+          const u = activeSeq.nodes[i], v = activeSeq.nodes[i + 1];
+          const a = nodeCoords[u], b = nodeCoords[v];
+          const x1 = a.x * w, y1 = a.y * h, x2 = b.x * w, y2 = b.y * h;
+          const isCurrent = (i + 1 === seqStep);
+
+          ctx.strokeStyle = isCurrent ? pal.warning : pal.primary;
+          ctx.lineWidth = isCurrent ? 3.5 : 2.2;
+          ctx.beginPath();
+          if (u === v) {
+            ctx.arc(x1 + 14, y1 - 14, 12, 0, Math.PI * 2);
+          } else {
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+            const dx = x2 - x1, dy = y2 - y1;
+            const len = Math.hypot(dx, dy) || 1;
+            const curve = (i % 2 === 0 ? 1 : -1) * Math.min(24, len * 0.18);
+            const cx = mx - (dy / len) * curve;
+            const cy = my + (dx / len) * curve;
+            ctx.moveTo(x1, y1);
+            ctx.quadraticCurveTo(cx, cy, x2, y2);
+          }
+          ctx.stroke();
+
+          // Step badge at midpoint
+          if (u !== v) {
+            const bx = (x1 + x2) / 2, by = (y1 + y2) / 2;
+            ctx.fillStyle = isCurrent ? pal.warning : pal.primary;
+            ctx.beginPath();
+            ctx.arc(bx, by, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = pal.bg;
+            ctx.font = 'bold 11px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(i + 1), bx, by);
+          }
+        }
+      }
+
+      // Draw nodes
+      const currentNodeId = activeSeq ? activeSeq.nodes[seqStep] : startId;
+      activeGraph.nodes.forEach((n, idx) => {
+        const cx = nodeCoords[idx].x * w;
+        const cy = nodeCoords[idx].y * h;
+        const inSeq = activeNodeSet.has(idx);
+        const isCurrent = idx === currentNodeId;
+        const r = isCurrent ? 9.5 : (inSeq || idx === startId || idx === endId || idx === hoveredId ? 7.5 : 5.2);
+
+        if (idx === startId || idx === endId || isCurrent) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+          ctx.strokeStyle = isCurrent ? pal.warning : (idx === startId ? pal.success : pal.primary);
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = pal.groups[n.group] || pal.primary;
+        ctx.globalAlpha = (activeSeq && !inSeq && idx !== hoveredId) ? 0.35 : 1.0;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        if (isCurrent || idx === hoveredId || idx === startId || idx === endId) {
+          ctx.fillStyle = pal.fg;
+          ctx.font = '12px monospace';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(n.short, cx + r + 5, cy);
+        }
+      });
+    }
+
+    // Draw Top-Down Dancer Floor View
+    function drawShoe(ctx, x, y, angle, weighted, color, label) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.roundRect(-7, -14, 14, 28, 7);
+      if (weighted) {
+        ctx.fillStyle = color;
+        ctx.fill();
+      } else {
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = weighted ? '#ffffff' : color;
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, 1);
+      ctx.restore();
+    }
+
+    function drawFloor() {
+      const { ctx, w, h } = resizeCanvas(floorCanvas);
+      const pal = getPalette();
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle floor grid
+      ctx.strokeStyle = pal.border;
+      ctx.globalAlpha = 0.25;
+      ctx.lineWidth = 1;
+      for (let x = 24; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 24; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+
+      const nodeId = activeSeq ? activeSeq.nodes[seqStep] : startId;
+      const node = activeGraph.nodes[nodeId];
+      if (!node) return;
+      const pose = node.pose;
+
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      const gap = pose.embrace === 'open' ? 54 : 34;
+      const laneShift = pose.lane === 'outside-right' ? 28 : (pose.lane === 'outside-left' ? -28 : 0);
+
+      // Lead (bottom, facing UP)
+      const lx = cx + laneShift * 0.5;
+      const ly = cy + gap;
+      const leadAngle = pose.facing === 'open-v-left' ? -0.35 : (pose.facing === 'open-v-right' ? 0.35 : 0);
+
+      // Follow (top, facing DOWN)
+      const fx = cx - laneShift * 0.5;
+      const fy = cy - gap;
+      const followAngle = Math.PI + (pose.facing === 'open-v-left' ? 0.55 : (pose.facing === 'open-v-right' ? -0.55 : 0));
+
+      // Embrace connection lines
+      ctx.strokeStyle = pal.muted;
+      ctx.lineWidth = 2;
+      ctx.setLineDash(pose.embrace === 'open' ? [5, 4] : []);
+      ctx.beginPath();
+      ctx.moveTo(lx - 26, ly - 6); ctx.lineTo(fx - 26, fy + 6);
+      ctx.moveTo(lx + 26, ly - 6); ctx.lineTo(fx + 26, fy + 6);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Lead torso + feet
+      const leadColor = pal.groups.parallel;
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(leadAngle);
+      ctx.fillStyle = leadColor;
+      ctx.globalAlpha = 0.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 32, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = leadColor; ctx.lineWidth = 2; ctx.stroke();
+      drawShoe(ctx, -14, 0, 0, pose.lead_foot === 'left', leadColor, 'L');
+      drawShoe(ctx, 14, 0, 0, pose.lead_foot === 'right', leadColor, 'R');
+      ctx.restore();
+
+      // Follow torso + feet
+      const followColor = pal.groups.crossed;
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(followAngle);
+      ctx.fillStyle = followColor;
+      ctx.globalAlpha = 0.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 30, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = followColor; ctx.lineWidth = 2; ctx.stroke();
+
+      let flx = -13, fly = 0, frx = 13, fry = 0;
+      if (pose.facing === 'cruzada') {
+        // Left foot crossed in front of Right
+        flx = 6; fly = -10; frx = -2; fry = 6;
+      } else if (pose.free_leg === 'trailing-back') {
+        if (pose.follow_foot === 'left') { fry = 22; } else { fly = 22; }
+      } else if (pose.free_leg === 'extended-front') {
+        if (pose.follow_foot === 'left') { fry = -22; } else { fly = -22; }
+      }
+      drawShoe(ctx, flx, fly, 0, pose.follow_foot === 'left', followColor, 'L');
+      drawShoe(ctx, frx, fry, 0, pose.follow_foot === 'right', followColor, 'R');
+      ctx.restore();
+
+      // Status badges on canvas
+      ctx.fillStyle = pal.muted;
+      ctx.font = '12px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`LEAD (${pose.lead_foot})`, 10, h - 12);
+      ctx.fillText(`FOLLOW (${pose.follow_foot})`, 10, 18);
+
+      const sys = pose.lead_foot !== pose.follow_foot ? 'parallel' : 'crossed';
+      const rightTags = [sys, pose.lane, pose.facing, pose.embrace];
+      if (pose.free_leg !== 'collected') rightTags.push(pose.free_leg);
+      if (!pose.in_sync) rightTags.push('async');
+      ctx.textAlign = 'right';
+      ctx.fillStyle = pal.fg;
+      ctx.fillText(rightTags.join(' · '), w - 10, 18);
+    }
+
+    function drawAll() {
+      drawGraph();
+      drawFloor();
+    }
+
+    // Graph Canvas Pointer Interactions
+    function hitNode(evt) {
+      const rect = graphCanvas.getBoundingClientRect();
+      const mx = evt.clientX - rect.left;
+      const my = evt.clientY - rect.top;
+      let best = -1, bestDist = 14;
+      nodeCoords.forEach((c, i) => {
+        const d = Math.hypot(c.x * rect.width - mx, c.y * rect.height - my);
+        if (d < bestDist) { bestDist = d; best = i; }
+      });
+      return { id: best, mx, my, w: rect.width, h: rect.height };
+    }
+
+    graphCanvas.addEventListener('pointerdown', evt => {
+      const hit = hitNode(evt);
+      if (hit.id >= 0) {
+        dragId = hit.id;
+        graphCanvas.setPointerCapture(evt.pointerId);
+        if (evt.shiftKey) {
+          endId = hit.id;
+          endSelect.value = endId;
+          runBridgeSearch();
+        } else {
+          startId = hit.id;
+          startSelect.value = startId;
+          runBridgeSearch();
+        }
+      }
+    });
+
+    graphCanvas.addEventListener('pointermove', evt => {
+      const hit = hitNode(evt);
+      if (dragId >= 0) {
+        nodeCoords[dragId].x = Math.min(0.95, Math.max(0.05, hit.mx / hit.w));
+        nodeCoords[dragId].y = Math.min(0.95, Math.max(0.05, hit.my / hit.h));
+        drawGraph();
+        return;
+      }
+      if (hit.id !== hoveredId) {
+        hoveredId = hit.id;
+        if (hoveredId >= 0) {
+          const n = activeGraph.nodes[hoveredId];
+          hoverTip.textContent = `#${n.id} [${n.group}] ${n.label} (${adjOut[hoveredId].length} moves)`;
+          hoverTip.classList.remove('hidden');
+          selectedInfo.textContent = hoverTip.textContent;
+        } else {
+          hoverTip.classList.add('hidden');
+        }
+        drawGraph();
+      }
+    });
+
+    graphCanvas.addEventListener('pointerup', () => { dragId = -1; });
+    window.addEventListener('resize', drawAll);
+    window.addEventListener('themechange', () => { renderLegend(); drawAll(); });
+
+    // Boot
+    initGraphDropdown();
+    loadGraph(0);
+  </script>
+</body>
+</html>
