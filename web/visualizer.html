@@ -794,9 +794,9 @@
       }
 
       if (opts.cross > 0.01) {
-        // Clear X-cross for cruzada: left foot crosses cleanly past right foot in front
-        lf[0] = lerpNum(lf[0], 0.16, opts.cross); lf[2] = lerpNum(lf[2], 0.11, opts.cross);
-        rf[0] = lerpNum(rf[0], -0.07, opts.cross); rf[2] = lerpNum(rf[2], -0.07, opts.cross);
+        // Keep standing right foot planted on the right side (+x) while left foot crosses cleanly past it in front
+        lf[0] = lerpNum(lf[0], 0.18, opts.cross); lf[2] = lerpNum(lf[2], 0.08, opts.cross);
+        rf[0] = lerpNum(rf[0], 0.08, opts.cross); rf[2] = lerpNum(rf[2], -0.08, opts.cross);
       }
       if (opts.trail > 0.01) {
         const free = weightSide < 0 ? rf : lf;
