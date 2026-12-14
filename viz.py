@@ -200,6 +200,7 @@ def export_html(output_path: Path) -> Path:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     payload = json.dumps(bundle, separators=(",", ":"))
     html = template.replace("/*__DANCESWAP_DATA__*/{}", payload)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(html, encoding="utf-8")
     return output_path
 

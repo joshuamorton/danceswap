@@ -5,6 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Danceswap Interactive Visualizer</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --muted-foreground: #475569;
+      --chart-1: #2563eb;
+      --chart-2: #ea580c;
+      --chart-3: #db2777;
+      --chart-4: #7c3aed;
+      --chart-5: #dc2626;
+      --chart-6: #16a34a;
+      --success: #16a34a;
+      --warning: #d97706;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --foreground: #e2e8f0;
+        --card: #111827;
+        --border: #334155;
+        --primary: #38bdf8;
+        --primary-foreground: #0b1120;
+        --muted-foreground: #94a3b8;
+        --chart-1: #38bdf8;
+        --chart-2: #f59e0b;
+        --chart-3: #ec4899;
+        --chart-4: #a855f7;
+        --chart-5: #ef4444;
+        --chart-6: #22c55e;
+        --success: #22c55e;
+        --warning: #f59e0b;
+      }
+    }
+  </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-4">
   <div class="max-w-7xl mx-auto space-y-3 min-w-0">
@@ -14,7 +52,10 @@
         <span class="font-semibold text-base tracking-tight">Danceswap</span>
         <select id="graphSelect" class="bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-xs font-medium max-w-full"></select>
       </div>
-      <div id="statsBar" class="flex flex-wrap items-center gap-2 text-xs font-mono"></div>
+      <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+        <div id="statsBar" class="flex flex-wrap items-center gap-2"></div>
+        <button id="shareBtn" class="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] font-sans font-medium transition">Copy Link</button>
+      </div>
     </div>
 
     <!-- Showcase Presets -->
@@ -1026,9 +1067,72 @@
     window.addEventListener('resize', drawAll);
     window.addEventListener('themechange', () => { renderLegend(); drawAll(); });
 
+    // Shareable URL state (?preset=ocho-cortado&bpm=90&cam=side&play=1)
+    let activePreset = '';
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => { activePreset = btn.dataset.preset || ''; });
+    });
+
+    const shareBtn = document.getElementById('shareBtn');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async () => {
+        const params = new URLSearchParams();
+        if (activePreset) {
+          params.set('preset', activePreset);
+        } else {
+          params.set('graph', activeGraph.key);
+          params.set('start', String(startId));
+          params.set('end', String(endId));
+          if (mustSelect.value) params.set('must', mustSelect.value);
+          if (forbidSelect.value) params.set('forbid', forbidSelect.value);
+        }
+        params.set('bpm', bpmSlider.value);
+        const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          shareBtn.textContent = 'Copied!';
+        } catch {
+          window.history.replaceState(null, '', `?${params.toString()}`);
+          shareBtn.textContent = 'URL Updated';
+        }
+        setTimeout(() => { shareBtn.textContent = 'Copy Link'; }, 1600);
+      });
+    }
+
     // Boot
     initGraphDropdown();
     loadGraph(0);
+    const bootParams = new URLSearchParams(window.location.search);
+    if (bootParams.get('bpm')) {
+      bpmSlider.value = bootParams.get('bpm');
+      bpmVal.textContent = bpmSlider.value;
+    }
+    if (bootParams.get('cam')) {
+      const camBtn = document.querySelector(`.cam-btn[data-cam="${bootParams.get('cam')}"]`);
+      if (camBtn) camBtn.click();
+    }
+    const presetParam = bootParams.get('preset');
+    if (presetParam) {
+      const pBtn = document.querySelector(`.preset-btn[data-preset="${presetParam}"]`);
+      if (pBtn) pBtn.click();
+    } else if (bootParams.get('graph')) {
+      const gIdx = DANCESWAP_DATA.graphs.findIndex(g => g.key === bootParams.get('graph'));
+      if (gIdx >= 0) {
+        graphSelect.value = gIdx;
+        loadGraph(gIdx);
+        if (bootParams.get('start')) startSelect.value = bootParams.get('start');
+        if (bootParams.get('end')) endSelect.value = bootParams.get('end');
+        if (bootParams.get('must')) mustSelect.value = bootParams.get('must');
+        if (bootParams.get('forbid')) forbidSelect.value = bootParams.get('forbid');
+        runBridgeSearch();
+      }
+    } else {
+      const defaultBtn = document.querySelector('.preset-btn[data-preset="ocho-cortado"]');
+      if (defaultBtn) defaultBtn.click();
+    }
+    if (bootParams.get('play') === '1') {
+      playBtn.click();
+    }
   </script>
 </body>
 </html>
