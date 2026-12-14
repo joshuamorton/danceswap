@@ -144,6 +144,7 @@ def cmd_fuse(args: argparse.Namespace) -> None:
 
     print(f"=== Fusion Graph: {s['style']} ===")
     print(f"  Reachable states : {s['num_states']} ({s['in_sync_states']} in-sync, {s['async_states']} async)")
+    print(f"  Embrace desyncs  : {s['embrace_desync_states']}")
     print(f"  Joint moves      : {s['num_moves']} ({s['async_moves']} async/double-time)")
     print(f"  Avg out-degree   : {s['avg_out_degree']}")
     print(f"  SCCs             : {s['num_sccs']} (largest = {s['largest_scc']})")

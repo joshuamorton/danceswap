@@ -14,14 +14,14 @@
   ],
   "moves": [
     { "name": "back-step", "description": "Step back 1 beat (couple moving forward in lead's frame)" },
-    { "name": "quick-back-step", "description": "Half-beat back step (matches traspie or contra-tempo)" },
+    { "name": "quick-back-step", "description": "Half-beat back step (matches contratiempo or contra-tempo)" },
     { "name": "forward-step", "description": "Step forward 1 beat (couple moving back in lead's frame)" },
     { "name": "side-right-step", "description": "Step right onto right foot (couple moving side-left)" },
     { "name": "side-left-step", "description": "Step left onto left foot (couple moving side-right)" },
     { "name": "outside-right-back", "description": "Step back into outside-right track" },
     { "name": "outside-left-back", "description": "Step back into outside-left track" },
     { "name": "collect", "description": "Collect onto free foot -> in-line, square" },
-    { "name": "rebound", "description": "Quick check & rebound from outside-partner -> in-line (1 tick)" },
+    { "name": "rebound", "description": "Quick rock-step rebound from outside-partner -> in-line (1 tick)" },
     { "name": "weight-shift", "description": "Shift weight in place" },
     { "name": "pausa", "description": "Hold in place for 1 beat" },
     { "name": "cruzada", "description": "Cross left foot in front of right (cruzada)" },
@@ -58,18 +58,21 @@
     { "move": "outside-left-back",  "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-left" },  "when": { "foot": "left",  "lane": "in-line", "facing": ["square", "open-v-right"], "free_leg": "collected" }, "set": { "foot": "right", "lane": "outside-left",  "facing": "square" } },
     { "move": "outside-left-back",  "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-left" },  "when": { "foot": "right", "lane": "in-line", "facing": ["square", "open-v-right"], "free_leg": "collected" }, "set": { "foot": "left",  "lane": "outside-left",  "facing": "square" } },
 
-    { "move": "collect", "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "facing": "square", "free_leg": "collected" }, "set": { "foot": "right", "lane": "in-line" } },
-    { "move": "collect", "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "facing": "square", "free_leg": "collected" }, "set": { "foot": "left",  "lane": "in-line" } },
+    { "move": "collect", "duration": 2, "interface": { "motion": "hold",        "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "facing": "square", "free_leg": "collected" }, "set": { "foot": "right" } },
+    { "move": "collect", "duration": 2, "interface": { "motion": "hold",        "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "facing": "square", "free_leg": "collected" }, "set": { "foot": "left" } },
+    { "move": "collect", "duration": 2, "interface": { "motion": "close-track", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": ["outside-right", "outside-left"], "facing": "square", "free_leg": "collected" }, "set": { "foot": "right", "lane": "in-line" } },
+    { "move": "collect", "duration": 2, "interface": { "motion": "close-track", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": ["outside-right", "outside-left"], "facing": "square", "free_leg": "collected" }, "set": { "foot": "left",  "lane": "in-line" } },
 
-    { "move": "rebound", "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": ["outside-right", "outside-left"], "facing": "square", "free_leg": "collected" }, "set": { "lane": "in-line" } },
+    { "move": "rebound", "duration": 1, "interface": { "motion": "check", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": ["outside-right", "outside-left"], "facing": "square", "free_leg": "collected" }, "set": { "foot": "right", "lane": "in-line" } },
+    { "move": "rebound", "duration": 1, "interface": { "motion": "check", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": ["outside-right", "outside-left"], "facing": "square", "free_leg": "collected" }, "set": { "foot": "left",  "lane": "in-line" } },
 
-    { "move": "weight-shift", "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "facing": "square", "free_leg": "collected" }, "set": { "foot": "right" } },
-    { "move": "weight-shift", "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "facing": "square", "free_leg": "collected" }, "set": { "foot": "left" } },
-    { "move": "pausa",        "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": ["square", "cruzada"], "free_leg": "collected" }, "set": {} },
-    { "move": "pausa",        "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": ["square", "cruzada"], "free_leg": "collected" }, "set": {} },
+    { "move": "weight-shift", "duration": 2, "interface": { "motion": "hold", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "facing": "square", "free_leg": "collected" }, "set": { "foot": "right" } },
+    { "move": "weight-shift", "duration": 2, "interface": { "motion": "hold", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "facing": "square", "free_leg": "collected" }, "set": { "foot": "left" } },
+    { "move": "pausa",        "duration": 2, "interface": { "motion": "hold", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": ["square", "cruzada"], "free_leg": "collected" }, "set": {} },
 
-    { "move": "cruzada",      "duration": 2, "interface": { "motion": "stop",    "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": ["in-line", "outside-right"], "facing": "square", "free_leg": "collected" }, "set": { "foot": "left", "lane": "in-line", "facing": "cruzada" } },
-    { "move": "uncross-back", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "facing": "cruzada", "free_leg": "collected" }, "set": { "foot": "right", "lane": "in-line", "facing": "square" } },
+    { "move": "cruzada",      "duration": 2, "interface": { "motion": "hold",        "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line",       "facing": "square", "free_leg": "collected" }, "set": { "foot": "left", "lane": "in-line", "facing": "cruzada" } },
+    { "move": "cruzada",      "duration": 2, "interface": { "motion": "close-track", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "outside-right", "facing": "square", "free_leg": "collected" }, "set": { "foot": "left", "lane": "in-line", "facing": "cruzada" } },
+    { "move": "uncross-back", "duration": 2, "interface": { "motion": "forward",     "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "facing": "cruzada", "free_leg": "collected" }, "set": { "foot": "right", "lane": "in-line", "facing": "square" } },
 
     { "move": "pivot-open-v-right", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": "square",              "free_leg": "collected" }, "set": { "facing": "open-v-right" } },
     { "move": "pivot-open-v-left",  "duration": 2, "interface": { "motion": "pivot-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": ["square", "cruzada"], "free_leg": "collected" }, "set": { "facing": "open-v-left" } },
@@ -79,14 +82,15 @@
     { "move": "ocho-step", "duration": 2, "interface": { "motion": "pivot-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "facing": "open-v-right", "free_leg": "collected" }, "set": { "foot": "right", "facing": "open-v-left" } },
     { "move": "ocho-step", "duration": 2, "interface": { "motion": "pivot-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "facing": "open-v-right", "free_leg": "collected" }, "set": { "foot": "left",  "facing": "open-v-left" } },
 
-    { "move": "ocho-check",  "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": ["open-v-left", "open-v-right"], "free_leg": "collected" }, "set": { "free_leg": "trailing-back" } },
-    { "move": "back-boleo",  "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": "open-v-left",  "free_leg": "trailing-back" }, "set": { "facing": "open-v-right", "free_leg": "collected" } },
-    { "move": "back-boleo",  "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": "open-v-right", "free_leg": "trailing-back" }, "set": { "facing": "open-v-left",  "free_leg": "collected" } },
-    { "move": "back-gancho", "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "free_leg": "trailing-back" }, "set": { "free_leg": "collected" } },
+    { "move": "ocho-check",  "duration": 1, "interface": { "motion": "check",   "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": ["open-v-left", "open-v-right"], "free_leg": "collected" }, "set": { "free_leg": "trailing-back" } },
+    { "move": "back-boleo",  "duration": 1, "interface": { "motion": "release", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": "open-v-left",  "free_leg": "trailing-back" }, "set": { "facing": "open-v-right", "free_leg": "collected" } },
+    { "move": "back-boleo",  "duration": 1, "interface": { "motion": "release", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": "open-v-right", "free_leg": "trailing-back" }, "set": { "facing": "open-v-left",  "free_leg": "collected" } },
+    { "move": "back-gancho", "duration": 1, "interface": { "motion": "release", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "free_leg": "trailing-back" }, "set": { "free_leg": "collected" } },
+    { "move": "collect",     "duration": 2, "interface": { "motion": "hold",    "embrace": ["close", "open"], "lane": "in-line" }, "when": { "free_leg": "trailing-back" }, "set": { "free_leg": "collected" } },
 
-    { "move": "square-up", "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": ["open-v-left", "open-v-right"], "free_leg": "collected" }, "set": { "facing": "square" } },
+    { "move": "square-up", "duration": 2, "interface": { "motion": "hold", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": ["open-v-left", "open-v-right"], "free_leg": "collected" }, "set": { "facing": "square" } },
 
-    { "move": "open-embrace",  "duration": 2, "interface": { "motion": "stop", "embrace": "open",  "lane": "in-line" }, "when": { "lane": "in-line", "facing": "square", "free_leg": "collected", "embrace": "close" }, "set": { "embrace": "open" } },
-    { "move": "close-embrace", "duration": 2, "interface": { "motion": "stop", "embrace": "close", "lane": "in-line" }, "when": { "lane": "in-line", "facing": "square", "free_leg": "collected", "embrace": "open" },  "set": { "embrace": "close" } }
+    { "move": "open-embrace",  "duration": 2, "interface": { "motion": "embrace-open",  "embrace": "open",  "lane": "in-line" }, "when": { "lane": "in-line", "facing": "square", "free_leg": "collected", "embrace": "close" }, "set": { "embrace": "open" } },
+    { "move": "close-embrace", "duration": 2, "interface": { "motion": "embrace-close", "embrace": "close", "lane": "in-line" }, "when": { "lane": "in-line", "facing": "square", "free_leg": "collected", "embrace": "open" },  "set": { "embrace": "close" } }
   ]
 }

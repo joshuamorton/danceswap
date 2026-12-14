@@ -12,7 +12,7 @@
     { "foot": "left",  "lane": "in-line", "embrace": "close", "frame": "neutral" }
   ],
   "moves": [
-    { "name": "back-glide", "description": "Linear 1-beat back glide (2 ticks)" },
+    { "name": "back-glide", "description": "Linear 1-beat back glide (2 ticks; can also release directly from a block)" },
     { "name": "slow-back-glide", "description": "2-beat slow back glide (4 ticks)" },
     { "name": "contra-tempo-back", "description": "Half-beat syncopated back step (1 tick)" },
     { "name": "forward-glide", "description": "Linear 1-beat forward glide (2 ticks)" },
@@ -20,7 +20,7 @@
     { "name": "side-left-glide", "description": "Linear step left onto left foot (couple moving side-right)" },
     { "name": "saida-right-back", "description": "Step back into outside-right saida" },
     { "name": "saida-left-back", "description": "Step back into outside-left saida" },
-    { "name": "close-saida", "description": "Close saida back to in-line neutral frame" },
+    { "name": "close-saida", "description": "Step out of saida back to in-line neutral frame" },
     { "name": "block-absorb", "description": "Half-beat frame block absorption / freeze (1 tick)" },
     { "name": "block-release", "description": "Half-beat release from blocked freeze (1 tick)" },
     { "name": "tap-hold", "description": "Half-beat tap/hold without weight transfer (1 tick)" },
@@ -32,12 +32,12 @@
     { "name": "close-frame", "description": "Close frame from open to close" }
   ],
   "transitions": [
-    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" },       "when": { "foot": "left",  "lane": "in-line",       "frame": "neutral" }, "set": { "foot": "right" } },
-    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" },       "when": { "foot": "right", "lane": "in-line",       "frame": "neutral" }, "set": { "foot": "left" } },
-    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-right" }, "when": { "foot": "left",  "lane": "outside-right", "frame": "saida" },   "set": { "foot": "right" } },
-    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-right" }, "when": { "foot": "right", "lane": "outside-right", "frame": "saida" },   "set": { "foot": "left" } },
-    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-left" },  "when": { "foot": "left",  "lane": "outside-left",  "frame": "saida" },   "set": { "foot": "right" } },
-    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-left" },  "when": { "foot": "right", "lane": "outside-left",  "frame": "saida" },   "set": { "foot": "left" } },
+    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" },       "when": { "foot": "left",  "lane": "in-line",       "frame": ["neutral", "blocked"] }, "set": { "foot": "right", "frame": "neutral" } },
+    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" },       "when": { "foot": "right", "lane": "in-line",       "frame": ["neutral", "blocked"] }, "set": { "foot": "left",  "frame": "neutral" } },
+    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-right" }, "when": { "foot": "left",  "lane": "outside-right", "frame": "saida" }, "set": { "foot": "right" } },
+    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-right" }, "when": { "foot": "right", "lane": "outside-right", "frame": "saida" }, "set": { "foot": "left" } },
+    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-left" },  "when": { "foot": "left",  "lane": "outside-left",  "frame": "saida" }, "set": { "foot": "right" } },
+    { "move": "back-glide", "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-left" },  "when": { "foot": "right", "lane": "outside-left",  "frame": "saida" }, "set": { "foot": "left" } },
 
     { "move": "slow-back-glide", "duration": 4, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "frame": "neutral" }, "set": { "foot": "right" } },
     { "move": "slow-back-glide", "duration": 4, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "frame": "neutral" }, "set": { "foot": "left" } },
@@ -56,21 +56,21 @@
     { "move": "saida-left-back",  "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-left" },  "when": { "foot": "left",  "lane": "in-line", "frame": "neutral" }, "set": { "foot": "right", "lane": "outside-left",  "frame": "saida" } },
     { "move": "saida-left-back",  "duration": 2, "interface": { "motion": "forward", "embrace": ["close", "open"], "lane": "outside-left" },  "when": { "foot": "right", "lane": "in-line", "frame": "neutral" }, "set": { "foot": "left",  "lane": "outside-left",  "frame": "saida" } },
 
-    { "move": "close-saida", "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "frame": "saida" }, "set": { "foot": "right", "lane": "in-line", "frame": "neutral" } },
-    { "move": "close-saida", "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "frame": "saida" }, "set": { "foot": "left",  "lane": "in-line", "frame": "neutral" } },
+    { "move": "close-saida", "duration": 2, "interface": { "motion": "close-track", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "frame": "saida" }, "set": { "foot": "right", "lane": "in-line", "frame": "neutral" } },
+    { "move": "close-saida", "duration": 2, "interface": { "motion": "close-track", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "frame": "saida" }, "set": { "foot": "left",  "lane": "in-line", "frame": "neutral" } },
 
-    { "move": "block-absorb",  "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "neutral" }, "set": { "frame": "blocked" } },
-    { "move": "block-release", "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "blocked" }, "set": { "frame": "neutral" } },
+    { "move": "block-absorb",  "duration": 1, "interface": { "motion": "check",   "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "neutral" }, "set": { "frame": "blocked" } },
+    { "move": "block-release", "duration": 1, "interface": { "motion": "release", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "blocked" }, "set": { "frame": "neutral" } },
 
-    { "move": "tap-hold",       "duration": 1, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "neutral" }, "set": {} },
-    { "move": "weight-shift",   "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "frame": "neutral" }, "set": { "foot": "right" } },
-    { "move": "weight-shift",   "duration": 2, "interface": { "motion": "stop", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "frame": "neutral" }, "set": { "foot": "left" } },
-    { "move": "tarraxinha-iso", "duration": 2, "interface": { "motion": "stop", "embrace": "close", "lane": "in-line" }, "when": { "lane": "in-line", "embrace": "close", "frame": "neutral" }, "set": {} },
+    { "move": "tap-hold",       "duration": 1, "interface": { "motion": "tap",   "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "neutral" }, "set": {} },
+    { "move": "weight-shift",   "duration": 2, "interface": { "motion": "hold",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "lane": "in-line", "frame": "neutral" }, "set": { "foot": "right" } },
+    { "move": "weight-shift",   "duration": 2, "interface": { "motion": "hold",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "lane": "in-line", "frame": "neutral" }, "set": { "foot": "left" } },
+    { "move": "tarraxinha-iso", "duration": 2, "interface": { "motion": "hold",  "embrace": "close",           "lane": "in-line" }, "when": { "lane": "in-line", "embrace": "close", "frame": "neutral" }, "set": {} },
 
     { "move": "pivot-right", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "neutral" }, "set": {} },
     { "move": "pivot-left",  "duration": 2, "interface": { "motion": "pivot-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "frame": "neutral" }, "set": {} },
 
-    { "move": "open-frame",  "duration": 2, "interface": { "motion": "stop", "embrace": "open",  "lane": "in-line" }, "when": { "lane": "in-line", "embrace": "close", "frame": "neutral" }, "set": { "embrace": "open" } },
-    { "move": "close-frame", "duration": 2, "interface": { "motion": "stop", "embrace": "close", "lane": "in-line" }, "when": { "lane": "in-line", "embrace": "open",  "frame": "neutral" }, "set": { "embrace": "close" } }
+    { "move": "open-frame",  "duration": 2, "interface": { "motion": "embrace-open",  "embrace": "open",  "lane": "in-line" }, "when": { "lane": "in-line", "embrace": "close", "frame": "neutral" }, "set": { "embrace": "open" } },
+    { "move": "close-frame", "duration": 2, "interface": { "motion": "embrace-close", "embrace": "close", "lane": "in-line" }, "when": { "lane": "in-line", "embrace": "open",  "frame": "neutral" }, "set": { "embrace": "close" } }
   ]
 }

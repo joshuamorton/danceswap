@@ -183,6 +183,8 @@ class FusionState:
     follow: DanceState
     lead_busy: int = 0
     follow_busy: int = 0
+    lead_target: DanceState = DanceState(())
+    follow_target: DanceState = DanceState(())
     lead_iface: InterfacePattern = EMPTY_INTERFACE
     follow_iface: InterfacePattern = EMPTY_INTERFACE
 
@@ -233,6 +235,13 @@ def _allow_all(_state: object) -> bool:
     return True
 
 
+def _embraces_compatible(lead_state: DanceState, follow_state: DanceState) -> bool:
+    ld, fd = lead_state.as_dict(), follow_state.as_dict()
+    if "embrace" in ld and "embrace" in fd:
+        return ld["embrace"] == fd["embrace"]
+    return True
+
+
 class FusionGraph:
     """
     Synchronized product graph `LeadRole ⊗ FollowRole` backed by `nx.MultiDiGraph`.
@@ -251,13 +260,12 @@ class FusionGraph:
         seeds: list[FusionState] = []
         for ls in self.lead_model.seed_states():
             for fs in self.follow_model.seed_states():
-                # Only pair seeds that start in compatible embrace and lane if both define them
-                ld, fd = ls.as_dict(), fs.as_dict()
-                if "embrace" in ld and "embrace" in fd and ld["embrace"] != fd["embrace"]:
+                if not _embraces_compatible(ls, fs):
                     continue
+                ld, fd = ls.as_dict(), fs.as_dict()
                 if "lane" in ld and "lane" in fd and ld["lane"] != fd["lane"]:
                     continue
-                seeds.append(FusionState(lead=ls, follow=fs))
+                seeds.append(FusionState(lead=ls, follow=fs, lead_target=ls, follow_target=fs))
         return seeds
 
     def _expand(self, state: FusionState) -> list[JointMove]:
@@ -267,7 +275,7 @@ class FusionGraph:
                 for rule, nxt in self.lead_model.legal_transitions(state.lead)
             ]
         else:
-            lead_options = [("(cont)", state.lead_busy, state.lead_iface, state.lead)]
+            lead_options = [("(cont)", state.lead_busy, state.lead_iface, state.lead_target)]
 
         if state.follow_busy == 0:
             follow_options = [
@@ -275,22 +283,32 @@ class FusionGraph:
                 for rule, nxt in self.follow_model.legal_transitions(state.follow)
             ]
         else:
-            follow_options = [("(cont)", state.follow_busy, state.follow_iface, state.follow)]
+            follow_options = [("(cont)", state.follow_busy, state.follow_iface, state.follow_target)]
 
         joint: list[JointMove] = []
-        for l_name, l_dur, l_iface, l_next in lead_options:
-            for f_name, f_dur, f_iface, f_next in follow_options:
+        for l_name, l_dur, l_iface, l_dest in lead_options:
+            for f_name, f_dur, f_iface, f_dest in follow_options:
                 if not l_iface.matches(f_iface):
                     continue
+                if not _embraces_compatible(l_dest, f_dest):
+                    continue
+
                 dt = min(l_dur, f_dur)
                 l_rem = l_dur - dt
                 f_rem = f_dur - dt
                 shared = l_iface.intersect(f_iface)
+
+                # Defer state update until a dancer's move finishes (rem == 0)
+                l_curr = l_dest if l_rem == 0 else state.lead
+                f_curr = f_dest if f_rem == 0 else state.follow
+
                 nxt_state = FusionState(
-                    lead=l_next,
-                    follow=f_next,
+                    lead=l_curr,
+                    follow=f_curr,
                     lead_busy=l_rem,
                     follow_busy=f_rem,
+                    lead_target=l_dest,
+                    follow_target=f_dest,
                     lead_iface=shared if l_rem > 0 else EMPTY_INTERFACE,
                     follow_iface=shared if f_rem > 0 else EMPTY_INTERFACE,
                 )
@@ -323,6 +341,9 @@ class FusionGraph:
         out_degrees = [d for _, d in self.G.out_degree()]
         is_sc = nx.is_strongly_connected(self.G) if len(self.G) > 0 else False
         in_sync_count = sum(1 for s in self.G.nodes if s.in_sync)
+        embrace_desync = sum(
+            1 for s in self.G.nodes if s.in_sync and not _embraces_compatible(s.lead, s.follow)
+        )
         async_edges = sum(
             1 for _, _, data in self.G.edges(data=True)
             if data["move"].lead_move == "(cont)" or data["move"].follow_move == "(cont)"
@@ -332,6 +353,7 @@ class FusionGraph:
             "num_states": self.G.number_of_nodes(),
             "in_sync_states": in_sync_count,
             "async_states": self.G.number_of_nodes() - in_sync_count,
+            "embrace_desync_states": embrace_desync,
             "num_moves": self.G.number_of_edges(),
             "async_moves": async_edges,
             "avg_out_degree": round(sum(out_degrees) / len(out_degrees), 2) if out_degrees else 0.0,
