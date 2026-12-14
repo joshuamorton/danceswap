@@ -70,6 +70,10 @@
       <button data-preset="tango-boleo" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Tango Back Boleo Loop</button>
       <button data-preset="uk-tango-boleo" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Fusion: UK Block → Tango Back Boleo</button>
       <button data-preset="uk-tango-slow" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">Fusion: UK Slow-March × Tango Double-Time</button>
+      <button data-preset="uk-basic-1" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Basic 1</button>
+      <button data-preset="uk-basic-2" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Basic 2</button>
+      <button data-preset="uk-basic-3" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Basic 3</button>
+      <button data-preset="uk-estrella" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Estrella (Star)</button>
     </div>
 
     <!-- Main 2-Column Workspace -->
@@ -488,7 +492,7 @@
       for (const entry of moveList) {
         const mvName = Array.isArray(entry) ? entry[0] : entry;
         const durOverride = Array.isArray(entry) ? entry[1] : null;
-        const edge = adjOut[curr].find(e => e.move === mvName);
+        const edge = adjOut[curr].find(e => e.move === mvName || e.move.startsWith(`L:${mvName} `));
         if (!edge) break;
         const dur = durOverride || edge.ticks;
         curr = edge.to;
@@ -569,6 +573,23 @@
           mustSelect.value = 'slow-march'; forbidSelect.value = '';
           maxStepsSlider.value = 3; maxStepsVal.textContent = '3';
           runBridgeSearch();
+        } else if (p === 'uk-basic-1') {
+          applyManualSequence('uk_uk', 'L(foot=right, lane=in-line, embrace=close, frame=neutral) | F(foot=left, lane=in-line, embrace=close, frame=neutral)',
+            ['side-left', 'side-right']);
+        } else if (p === 'uk-basic-2') {
+          applyManualSequence('uk_uk', 'L(foot=right, lane=in-line, embrace=close, frame=neutral) | F(foot=left, lane=in-line, embrace=close, frame=neutral)',
+            ['side-left', 'basic-tap', 'side-right', 'basic-tap']);
+        } else if (p === 'uk-basic-3') {
+          applyManualSequence('uk_uk', 'L(foot=right, lane=in-line, embrace=close, frame=neutral) | F(foot=left, lane=in-line, embrace=close, frame=neutral)',
+            ['march-forward', 'march-forward', 'march-forward', 'basic-tap', 'march-back', 'march-back', 'march-back', 'basic-tap']);
+        } else if (p === 'uk-estrella') {
+          applyManualSequence('uk_uk', 'L(foot=right, lane=in-line, embrace=close, frame=neutral) | F(foot=left, lane=in-line, embrace=close, frame=neutral)',
+            [
+              'estrella-step-left', 'basic-tap',
+              'estrella-step-right', 'basic-tap',
+              'estrella-step-left', 'basic-tap',
+              'estrella-step-right', 'basic-tap',
+            ]);
         }
       });
     });
@@ -701,6 +722,7 @@
     function moveTurnDelta(moveName, motion) {
       if (motion && motion.startsWith('orbit-ccw')) return -Math.PI * 0.5;
       if (motion && motion.startsWith('orbit-cw')) return Math.PI * 0.5;
+      if (motion === 'estrella-left' || motion === 'estrella-right') return -Math.PI * 0.5;
       if (!moveName) return 0;
       if (moveName.includes('ocho-cortado-rock')) return -0.58;
       if (moveName.includes('ocho-cortado-rebound')) return -0.52;
@@ -782,6 +804,7 @@
 
     function buildCoupleFrame(pose, motion = 'stop', worldX = 0, worldZ = 0, worldYaw = 0) {
       const isOrbit = motion && motion.startsWith('orbit-');
+      const isTap = motion === 'basic-tap' || motion === 'tap';
       const gap = pose.embrace === 'open' ? 0.56 : (isOrbit ? 0.40 : 0.34);
       const laneX = pose.lane === 'outside-right' ? 0.28 : (pose.lane === 'outside-left' ? -0.28 : 0);
       const lHipYaw = pose.facing === 'open-v-left' ? -0.35 : (pose.facing === 'open-v-right' ? 0.35 : 0);
@@ -789,7 +812,7 @@
       const fHipYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.72 : (pose.facing === 'open-v-right' ? -0.72 : 0));
       const fChestYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.22 : (pose.facing === 'open-v-right' ? -0.22 : 0));
       const leadStepZ = (motion === 'forward' || motion === 'ocho-rebound') ? 1 : ((motion === 'back' || motion === 'ocho-rock') ? -1 : 0);
-      const leadSideX = motion === 'side-left' ? -1 : (motion === 'side-right' ? 1 : 0);
+      const leadSideX = (motion === 'side-left' || motion === 'estrella-left') ? -1 : ((motion === 'side-right' || motion === 'estrella-right') ? 1 : 0);
       const followStepZ = isOrbit ? (motion.endsWith('-front') ? 1 : (motion.endsWith('-back') ? -1 : 0)) : -leadStepZ;
       const followSideX = isOrbit ? (motion === 'orbit-ccw-side' ? 1 : (motion === 'orbit-cw-side' ? -1 : 0)) : -leadSideX;
       const lWeight = pose.lead_foot === 'left' ? -1 : 1;
@@ -821,11 +844,11 @@
         lead: transformSkeleton(leadLocal, toWorld),
         follow: transformSkeleton(followLocal, toWorld),
         arms: transformSkeleton({ handMid, leadLElbow, followRElbow, leadRHand, leadRElbow, followLHand, followLElbow }, toWorld),
-        lWeight, fWeight, leadStepZ, leadSideX,
+        lWeight, fWeight, leadStepZ, leadSideX, isTap,
       };
     }
 
-    function lerpSkeleton(a, b, t, weightFrom, weightTo) {
+    function lerpSkeleton(a, b, t, weightFrom, weightTo, isTap) {
       const out = {};
       for (const k of ['origin','pelvis','lHip','rHip','lKnee','rKnee','lFoot','rFoot','chest','head','lSh','rSh']) {
         out[k] = lerp3(a[k], b[k], t);
@@ -839,6 +862,15 @@
           out.rFoot = [out.rFoot[0], out.rFoot[1] + arc * 0.035, out.rFoot[2]];
           out.rKnee = [out.rKnee[0], out.rKnee[1] + arc * 0.022, out.rKnee[2]];
         }
+      } else if (isTap) {
+        // Subtle free-foot tap lift without transferring weight off the standing foot
+        if (weightTo < 0) {
+          out.rFoot = [out.rFoot[0], out.rFoot[1] + arc * 0.032, out.rFoot[2]];
+          out.rKnee = [out.rKnee[0], out.rKnee[1] + arc * 0.02, out.rKnee[2]];
+        } else {
+          out.lFoot = [out.lFoot[0], out.lFoot[1] + arc * 0.032, out.lFoot[2]];
+          out.lKnee = [out.lKnee[0], out.lKnee[1] + arc * 0.02, out.lKnee[2]];
+        }
       }
       return out;
     }
@@ -847,10 +879,13 @@
       const arms = {};
       for (const k of Object.keys(a.arms)) arms[k] = lerp3(a.arms[k], b.arms[k], t);
       return {
-        lead: lerpSkeleton(a.lead, b.lead, t, a.lWeight, b.lWeight),
-        follow: lerpSkeleton(a.follow, b.follow, t, a.fWeight, b.fWeight),
+        lead: lerpSkeleton(a.lead, b.lead, t, a.lWeight, b.lWeight, b.isTap),
+        follow: lerpSkeleton(a.follow, b.follow, t, a.fWeight, b.fWeight, b.isTap),
         arms,
-        lWeight: b.lWeight, fWeight: b.fWeight, leadStepZ: b.leadStepZ, leadSideX: b.leadSideX,
+        // Keep highlight on the standing foot until the stepping foot crosses 50% weight share
+        lWeight: t < 0.5 ? a.lWeight : b.lWeight,
+        fWeight: t < 0.5 ? a.fWeight : b.fWeight,
+        leadStepZ: b.leadStepZ, leadSideX: b.leadSideX, isTap: b.isTap,
       };
     }
 
