@@ -74,7 +74,7 @@
       <button data-preset="uk-basic-1" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Basic 1</button>
       <button data-preset="uk-basic-2" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Basic 2</button>
       <button data-preset="uk-basic-3" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Basic 3</button>
-      <button data-preset="uk-estrella" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Estrella (Star)</button>
+      <button data-preset="uk-retrocesso" class="preset-btn px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition">UK Retrocesso</button>
     </div>
 
     <!-- Main 2-Column Workspace -->
@@ -586,13 +586,11 @@
         } else if (p === 'uk-basic-3') {
           applyManualSequence('uk_uk', 'LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)',
             ['march-forward', 'march-forward', 'march-forward', 'basic-tap', 'march-back', 'march-back', 'march-back', 'basic-tap']);
-        } else if (p === 'uk-estrella') {
+        } else if (p === 'uk-retrocesso') {
           applyManualSequence('uk_uk', 'LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)',
             [
-              'estrella-step-left', 'basic-tap',
-              'estrella-step-right', 'basic-tap',
-              'estrella-step-left', 'basic-tap',
-              'estrella-step-right', 'basic-tap',
+              'retrocesso-back', 'retrocesso-side', 'retrocesso-close', 'basic-tap',
+              'retrocesso-back', 'retrocesso-side', 'retrocesso-close', 'basic-tap',
             ]);
         }
       });
@@ -726,7 +724,7 @@
     function moveTurnDelta(moveName, motion) {
       if (motion && motion.startsWith('orbit-ccw')) return -Math.PI * 0.5;
       if (motion && motion.startsWith('orbit-cw')) return Math.PI * 0.5;
-      if (motion === 'estrella-left' || motion === 'estrella-right') return -Math.PI * 0.5;
+      if (motion === 'retrocesso-back' || motion === 'retrocesso-side' || motion === 'retrocesso-close') return -Math.PI / 6;
       if (!moveName) return 0;
       if (moveName.includes('giro')) return motion === 'pivot-left' ? -0.55 : 0.55;
       if (moveName.includes('pivot-redirect-left')) return -Math.PI * 0.5;
@@ -834,8 +832,8 @@
       const fHipYaw = Math.PI + (pose.facing === 'open-v-left' ? hipAngle : (pose.facing === 'open-v-right' ? -hipAngle : 0));
       const fChestYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.20 : (pose.facing === 'open-v-right' ? -0.20 : 0));
       const ochoLateralX = (!isOrbit && laneX === 0) ? (pose.facing === 'open-v-left' ? -0.14 : (pose.facing === 'open-v-right' ? 0.14 : 0)) : 0;
-      const leadStepZ = (motion === 'forward' || motion === 'ocho-rebound') ? 1 : ((motion === 'back' || motion === 'ocho-rock') ? -1 : 0);
-      const leadSideX = (motion === 'side-left' || motion === 'estrella-left') ? -1 : ((motion === 'side-right' || motion === 'estrella-right') ? 1 : 0);
+      const leadStepZ = (motion === 'forward' || motion === 'ocho-rebound') ? 1 : ((motion === 'back' || motion === 'ocho-rock' || motion === 'retrocesso-back') ? -1 : 0);
+      const leadSideX = motion === 'side-left' ? -1 : ((motion === 'side-right' || motion === 'retrocesso-side') ? 1 : 0);
       const grapevine = isOrbit ? (motion.endsWith('-front') ? 'front' : (motion.endsWith('-back') ? 'back' : 'side')) : null;
       const lWeight = pose.lead_foot === 'left' ? -1 : 1;
       const fWeight = pose.follow_foot === 'left' ? -1 : 1;
@@ -976,8 +974,8 @@
           coupleZ = newMid[2];
           coupleYaw += turn;
         } else {
-          const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rebound') ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rock') ? -1 : 0);
-          const leadSideX = (activeMotion === 'side-left' || activeMotion === 'estrella-left') ? -1 : ((activeMotion === 'side-right' || activeMotion === 'estrella-right') ? 1 : 0);
+          const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rebound') ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rock' || activeMotion === 'retrocesso-back') ? -1 : 0);
+          const leadSideX = activeMotion === 'side-left' ? -1 : ((activeMotion === 'side-right' || activeMotion === 'retrocesso-side') ? 1 : 0);
           const stepVec = rotY([leadSideX * 0.14, 0, leadStepZ * 0.24], coupleYaw + turn * 0.5);
           coupleX += stepVec[0];
           coupleZ += stepVec[2];
