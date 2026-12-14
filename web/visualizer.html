@@ -1014,6 +1014,7 @@
       const fChestYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.20 : (pose.facing === 'open-v-right' ? -0.20 : 0));
       // In open-v-left, Follow faces -x (so after stepping toward +x and pivoting to open-v-left, she stands at +x ready to step toward -x)
       const ochoLateralX = (!isOrbit && !isPivotReverse && !isPivotOpenV && laneX === 0) ? (pose.facing === 'open-v-left' ? 0.20 : (pose.facing === 'open-v-right' ? -0.20 : 0)) : 0;
+      const leadOchoX = (!isOrbit && !isPivotReverse && !isPivotOpenV && laneX === 0) ? (pose.facing === 'open-v-left' ? 0.08 : (pose.facing === 'open-v-right' ? -0.08 : 0)) : 0;
       const leadStepZ = (motion === 'forward' || motion === 'ocho-rock') ? 1 : ((motion === 'back' || motion === 'ocho-rebound' || motion === 'retrocesso-back') ? -1 : 0);
       const leadSideX = motion === 'side-left' ? -1 : ((motion === 'side-right' || motion === 'retrocesso-side') ? 1 : 0);
       const grapevine = isOrbit
@@ -1023,7 +1024,7 @@
       const fWeight = pose.follow_foot === 'left' ? -1 : 1;
       const openVal = pose.embrace === 'open' ? 1 : 0;
 
-      const leadLocal = buildDancerSkeleton([laneX * 0.5, 0, -gap * 0.5], lHipYaw, lChestYaw, 1.78, lWeight, {
+      const leadLocal = buildDancerSkeleton([laneX * 0.5 + leadOchoX, 0, -gap * 0.5], lHipYaw, lChestYaw, 1.78, lWeight, {
         stepZ: isOrbit ? 0 : leadStepZ, sideX: isOrbit ? 0 : leadSideX, cross: 0, trail: 0, extFront: 0,
         leadBlock: pose.leg_space === 'lead-in-path' ? 1 : 0,
       });
@@ -1167,29 +1168,31 @@
       const armsLocal = {};
       for (const k of Object.keys(a.local.arms)) armsLocal[k] = lerp3(a.local.arms[k], b.local.arms[k], t);
 
-      // Lead's ocho footwork: standing foot stays planted while free foot glides along the floor (y=0)
-      // in a smooth touch-slide during Follow's step and slides back to collect during Follow's pivot
-      if (b.isOchoStep && b.ochoDir && a.lWeight === b.lWeight) {
-        const slideEnv = t < 0.52 ? (t / 0.52) : (1 - (t - 0.52) / 0.48);
-        const slide = Math.sin(slideEnv * Math.PI * 0.5);
-        const freeSide = a.lWeight < 0 ? 1 : -1;
-        const freeKey = a.lWeight < 0 ? 'rFoot' : 'lFoot';
-        const freeKneeKey = a.lWeight < 0 ? 'rKnee' : 'lKnee';
-        const freeHipKey = a.lWeight < 0 ? 'rHip' : 'lHip';
-        const towardFree = (b.ochoDir === freeSide);
-        const slideDx = towardFree ? (freeSide * 0.17 * slide) : (freeSide * 0.05 * slide);
-        const slideDz = towardFree ? (-0.04 * slide) : (-0.14 * slide);
-        const bodyShiftX = b.ochoDir * 0.045 * slide;
+      // Lead's ocho footwork: step & transfer weight onto the new foot (0..0.52) while old foot stays planted,
+      // then slide the trailing free foot smoothly along the floor (y=0) to collect during Follow's pivot (0.52..1)
+      if (b.isOchoStep && b.ochoDir && a.lWeight !== b.lWeight) {
+        const split = 0.52;
+        const oldKey = a.lWeight < 0 ? 'lFoot' : 'rFoot';
+        const newKey = b.lWeight < 0 ? 'lFoot' : 'rFoot';
+        const al = a.local.lead, bl = b.local.lead;
         const shifted = { ...leadLocal };
-        for (const k of ['origin', 'pelvis', 'lHip', 'rHip', 'chest', 'head', 'lSh', 'rSh']) {
-          shifted[k] = [leadLocal[k][0] + bodyShiftX, leadLocal[k][1], leadLocal[k][2]];
+        if (t < split) {
+          const u = t / split;
+          for (const k of ['origin', 'pelvis', 'lHip', 'rHip', 'chest', 'head', 'lSh', 'rSh']) {
+            shifted[k] = lerp3(al[k], bl[k], u);
+          }
+          shifted[oldKey] = [al[oldKey][0], 0, al[oldKey][2]];
+          shifted[newKey] = [lerpNum(al[newKey][0], bl[newKey][0], u), 0, lerpNum(al[newKey][2], bl[newKey][2], u)];
+        } else {
+          const v = (t - split) / (1 - split);
+          for (const k of ['origin', 'pelvis', 'lHip', 'rHip', 'chest', 'head', 'lSh', 'rSh']) {
+            shifted[k] = [...bl[k]];
+          }
+          shifted[newKey] = [bl[newKey][0], 0, bl[newKey][2]];
+          shifted[oldKey] = [lerpNum(al[oldKey][0], bl[oldKey][0], v), 0, lerpNum(al[oldKey][2], bl[oldKey][2], v)];
         }
-        shifted[freeKey] = [leadLocal[freeKey][0] + slideDx, 0, leadLocal[freeKey][2] + slideDz];
-        shifted[freeKneeKey] = add3(mid3(shifted[freeHipKey], shifted[freeKey]), [0, 0.02, 0.08]);
-        const standKey = a.lWeight < 0 ? 'lFoot' : 'rFoot';
-        const standKneeKey = a.lWeight < 0 ? 'lKnee' : 'rKnee';
-        const standHipKey = a.lWeight < 0 ? 'lHip' : 'rHip';
-        shifted[standKneeKey] = add3(mid3(shifted[standHipKey], shifted[standKey]), [0, 0.02, 0.09]);
+        shifted.lKnee = add3(mid3(shifted.lHip, shifted.lFoot), [0, 0.02, 0.09]);
+        shifted.rKnee = add3(mid3(shifted.rHip, shifted.rFoot), [0, 0.02, 0.09]);
         leadLocal = shifted;
       }
 

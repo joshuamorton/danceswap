@@ -93,10 +93,14 @@
     { "move": "pivot-reverse-right", "when": { "lane": "in-line", "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "facing": "open-v-right" } },
     { "move": "pivot-reverse-left",  "when": { "lane": "in-line", "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "facing": "open-v-left" } },
 
-    { "move": "ocho", "when": { "follow": "left",  "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "right", "facing": "open-v-right" } },
-    { "move": "ocho", "when": { "follow": "right", "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "left",  "facing": "open-v-right" } },
-    { "move": "ocho", "when": { "follow": "left",  "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "right", "facing": "open-v-left" } },
-    { "move": "ocho", "when": { "follow": "right", "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "follow": "left",  "facing": "open-v-left" } },
+    { "move": "ocho", "when": { "lead": "left",  "follow": "left",  "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right", "facing": "open-v-right" } },
+    { "move": "ocho", "when": { "lead": "right", "follow": "left",  "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "facing": "open-v-right" } },
+    { "move": "ocho", "when": { "lead": "left",  "follow": "right", "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left",  "facing": "open-v-right" } },
+    { "move": "ocho", "when": { "lead": "right", "follow": "right", "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left",  "facing": "open-v-right" } },
+    { "move": "ocho", "when": { "lead": "left",  "follow": "left",  "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "right", "facing": "open-v-left" } },
+    { "move": "ocho", "when": { "lead": "right", "follow": "left",  "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "facing": "open-v-left" } },
+    { "move": "ocho", "when": { "lead": "left",  "follow": "right", "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left",  "facing": "open-v-left" } },
+    { "move": "ocho", "when": { "lead": "right", "follow": "right", "facing": "open-v-right", "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "left",  "facing": "open-v-left" } },
 
     { "move": "giro", "when": { "lead": "left",  "follow": "right", "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "right", "follow": "left",  "facing": "open-v-right" } },
     { "move": "giro", "when": { "lead": "right", "follow": "left",  "facing": "open-v-left",  "follow_free_leg": "collected", "leg_space": "clear" }, "set": { "lead": "left",  "follow": "right", "facing": "open-v-right" } },

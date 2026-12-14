@@ -67,10 +67,10 @@
       "name": "Pivoted Ochos (Loop)",
       "category": "Tango · Ochos & Cuts",
       "aliases": ["ocho", "figure eight", "ochos adelante", "forward ochos"],
-      "description": "Continuous alternating forward ochos: Follow steps, transfers weight, and pivots 140° on the new standing foot while Lead guides with a floor-sliding touch step.",
+      "description": "Continuous alternating forward ochos: Follow steps, transfers weight, and pivots 140° on the new standing foot while Lead shifts weight side-to-side with a floor-sliding collect.",
       "graph": "tango",
       "kind": "manual",
-      "start": "lead=left, follow=right, lane=in-line, facing=open-v-left, follow_free_leg=collected, leg_space=clear",
+      "start": "lead=right, follow=right, lane=in-line, facing=open-v-left, follow_free_leg=collected, leg_space=clear",
       "moves": ["ocho", "ocho"]
     },
     {

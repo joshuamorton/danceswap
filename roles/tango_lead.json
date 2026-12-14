@@ -80,8 +80,10 @@
     { "move": "pivot-reverse-right", "duration": 1, "interface": { "motion": "pivot-reverse-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": "open-v-left" },  "set": { "facing": "open-v-right" } },
     { "move": "pivot-reverse-left",  "duration": 1, "interface": { "motion": "pivot-reverse-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "lane": "in-line", "facing": "open-v-right" }, "set": { "facing": "open-v-left" } },
 
-    { "move": "lead-ocho-hold", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": "open-v-left" },  "set": { "facing": "open-v-right" } },
-    { "move": "lead-ocho-hold", "duration": 2, "interface": { "motion": "pivot-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "facing": "open-v-right" }, "set": { "facing": "open-v-left" } },
+    { "move": "lead-ocho-hold", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "facing": "open-v-left" },  "set": { "foot": "right", "facing": "open-v-right" } },
+    { "move": "lead-ocho-hold", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "facing": "open-v-left" },  "set": { "foot": "left",  "facing": "open-v-right" } },
+    { "move": "lead-ocho-hold", "duration": 2, "interface": { "motion": "pivot-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "facing": "open-v-right" }, "set": { "foot": "right", "facing": "open-v-left" } },
+    { "move": "lead-ocho-hold", "duration": 2, "interface": { "motion": "pivot-left",  "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "facing": "open-v-right" }, "set": { "foot": "left",  "facing": "open-v-left" } },
 
     { "move": "giro-step", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "left",  "facing": "open-v-left" },  "set": { "foot": "right", "facing": "open-v-right" } },
     { "move": "giro-step", "duration": 2, "interface": { "motion": "pivot-right", "embrace": ["close", "open"], "lane": "in-line" }, "when": { "foot": "right", "facing": "open-v-left" },  "set": { "foot": "left",  "facing": "open-v-right" } },
