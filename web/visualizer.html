@@ -755,6 +755,9 @@
       const shift = p => [p[0] + dx, p[1], p[2] + dz];
       return {
         ...frame,
+        worldX: frame.worldX + dx,
+        worldZ: frame.worldZ + dz,
+        orbitPivot: frame.orbitPivot ? shift(frame.orbitPivot) : null,
         lead: transformSkeleton(frame.lead, shift),
         follow: transformSkeleton(frame.follow, shift),
         arms: transformSkeleton(frame.arms, shift),
@@ -780,9 +783,22 @@
       let lf = [lX, 0, weightSide < 0 ? wZ : fZ];
       let rf = [rX, 0, weightSide > 0 ? wZ : fZ];
 
+      // Crisp molinete grapevine: cross in front -> wide side uncross -> cross behind -> wide side uncross
+      if (opts.grapevine === 'front') {
+        if (weightSide < 0) { lf = [0.07, 0, 0.23]; rf = [-0.04, 0, -0.17]; }
+        else                { rf = [-0.07, 0, 0.23]; lf = [0.04, 0, -0.17]; }
+      } else if (opts.grapevine === 'back') {
+        if (weightSide < 0) { lf = [0.07, 0, -0.23]; rf = [-0.04, 0, 0.17]; }
+        else                { rf = [-0.07, 0, -0.23]; lf = [0.04, 0, 0.17]; }
+      } else if (opts.grapevine === 'side') {
+        lf = [-0.19, 0, 0];
+        rf = [ 0.19, 0, 0];
+      }
+
       if (opts.cross > 0.01) {
-        lf[0] = lerpNum(lf[0], 0.09, opts.cross); lf[2] = lerpNum(lf[2], 0.14, opts.cross);
-        rf[0] = lerpNum(rf[0], -0.03, opts.cross); rf[2] = lerpNum(rf[2], -0.04, opts.cross);
+        // Clear X-cross for cruzada: left foot crosses cleanly past right foot in front
+        lf[0] = lerpNum(lf[0], 0.16, opts.cross); lf[2] = lerpNum(lf[2], 0.11, opts.cross);
+        rf[0] = lerpNum(rf[0], -0.07, opts.cross); rf[2] = lerpNum(rf[2], -0.07, opts.cross);
       }
       if (opts.trail > 0.01) {
         const free = weightSide < 0 ? rf : lf;
@@ -800,26 +816,27 @@
       const lFoot = add3(origin, rotY(lf, hipYaw));
       const rFoot = add3(origin, rotY(rf, hipYaw));
       const fwd = rotY([0, 0, 0.09], hipYaw);
-      const lKnee = add3(mid3(lHip, lFoot), [fwd[0], 0.02 + (lf[1] > 0.1 ? 0.08 : 0), fwd[2]]);
+      const crossKneeOff = opts.cross > 0.01 ? rotY([0.04 * opts.cross, 0, 0.04 * opts.cross], hipYaw) : [0, 0, 0];
+      const lKnee = add3(mid3(lHip, lFoot), [fwd[0] + crossKneeOff[0], 0.02 + (lf[1] > 0.1 ? 0.08 : 0), fwd[2] + crossKneeOff[2]]);
       const rKnee = add3(mid3(rHip, rFoot), [fwd[0], 0.02 + (rf[1] > 0.1 ? 0.08 : 0), fwd[2]]);
       return { origin, pelvis, lHip, rHip, lKnee, rKnee, lFoot, rFoot, chest, head, lSh, rSh };
     }
 
-    function buildCoupleFrame(pose, motion = 'stop', worldX = 0, worldZ = 0, worldYaw = 0) {
+    function buildCoupleFrame(pose, motion = 'stop', worldX = 0, worldZ = 0, worldYaw = 0, orbitPivot = null) {
       const isOrbit = motion && motion.startsWith('orbit-');
       const isTap = motion === 'basic-tap' || motion === 'tap';
-      const gap = pose.embrace === 'open' ? 0.56 : (isOrbit ? 0.40 : 0.34);
+      const gap = pose.embrace === 'open' ? 0.56 : (isOrbit ? 0.42 : 0.34);
       const laneX = pose.lane === 'outside-right' ? 0.28 : (pose.lane === 'outside-left' ? -0.28 : 0);
       // Keep Lead's lower body steady during open-v/ochos; only Lead's chest twists subtly while Follow's hips dissociate
       const lHipYaw = 0;
       const lChestYaw = pose.facing === 'open-v-left' ? -0.22 : (pose.facing === 'open-v-right' ? 0.22 : 0);
-      const fHipYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.85 : (pose.facing === 'open-v-right' ? -0.85 : 0));
+      const hipAngle = isOrbit ? 1.22 : 0.85;
+      const fHipYaw = Math.PI + (pose.facing === 'open-v-left' ? hipAngle : (pose.facing === 'open-v-right' ? -hipAngle : 0));
       const fChestYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.20 : (pose.facing === 'open-v-right' ? -0.20 : 0));
       const ochoLateralX = (!isOrbit && laneX === 0) ? (pose.facing === 'open-v-left' ? -0.14 : (pose.facing === 'open-v-right' ? 0.14 : 0)) : 0;
       const leadStepZ = (motion === 'forward' || motion === 'ocho-rebound') ? 1 : ((motion === 'back' || motion === 'ocho-rock') ? -1 : 0);
       const leadSideX = (motion === 'side-left' || motion === 'estrella-left') ? -1 : ((motion === 'side-right' || motion === 'estrella-right') ? 1 : 0);
-      const followStepZ = isOrbit ? (motion.endsWith('-front') ? 1 : (motion.endsWith('-back') ? -1 : 0)) : -leadStepZ;
-      const followSideX = isOrbit ? (motion === 'orbit-ccw-side' ? 1 : (motion === 'orbit-cw-side' ? -1 : 0)) : -leadSideX;
+      const grapevine = isOrbit ? (motion.endsWith('-front') ? 'front' : (motion.endsWith('-back') ? 'back' : 'side')) : null;
       const lWeight = pose.lead_foot === 'left' ? -1 : 1;
       const fWeight = pose.follow_foot === 'left' ? -1 : 1;
       const openVal = pose.embrace === 'open' ? 1 : 0;
@@ -829,7 +846,8 @@
         leadBlock: pose.leg_space === 'lead-in-path' ? 1 : 0,
       });
       const followLocal = buildDancerSkeleton([-laneX * 0.5 + ochoLateralX, 0, gap * 0.5], fHipYaw, fChestYaw, 1.66, fWeight, {
-        stepZ: followStepZ, sideX: followSideX,
+        stepZ: isOrbit ? 0 : -leadStepZ, sideX: isOrbit ? 0 : -leadSideX,
+        grapevine,
         cross: pose.facing === 'cruzada' ? 1 : 0,
         trail: pose.free_leg === 'trailing-back' ? 1 : 0,
         extFront: pose.free_leg === 'extended-front' ? 1 : 0,
@@ -843,12 +861,15 @@
       const leadRElbow = add3(mid3(leadLocal.rSh, leadRHand), [0.14, -0.12, 0]);
       const followLHand = openVal > 0.5 ? leadRHand : add3(leadLocal.rSh, [0.02, 0.02, -0.04]);
       const followLElbow = add3(mid3(followLocal.lSh, followLHand), [0.12, -0.1, 0]);
+      const armsLocal = { handMid, leadLElbow, followRElbow, leadRHand, leadRElbow, followLHand, followLElbow };
 
       const toWorld = p => add3(rotY(p, worldYaw), [worldX, 0, worldZ]);
       return {
+        local: { lead: leadLocal, follow: followLocal, arms: armsLocal },
+        worldX, worldZ, worldYaw, orbitPivot,
         lead: transformSkeleton(leadLocal, toWorld),
         follow: transformSkeleton(followLocal, toWorld),
-        arms: transformSkeleton({ handMid, leadLElbow, followRElbow, leadRHand, leadRElbow, followLHand, followLElbow }, toWorld),
+        arms: transformSkeleton(armsLocal, toWorld),
         lWeight, fWeight, leadStepZ, leadSideX, isTap,
       };
     }
@@ -881,12 +902,27 @@
     }
 
     function lerpCoupleFrame(a, b, t) {
-      const arms = {};
-      for (const k of Object.keys(a.arms)) arms[k] = lerp3(a.arms[k], b.arms[k], t);
+      const leadLocal = lerpSkeleton(a.local.lead, b.local.lead, t, a.lWeight, b.lWeight, b.isTap);
+      const followLocal = lerpSkeleton(a.local.follow, b.local.follow, t, a.fWeight, b.fWeight, b.isTap);
+      const armsLocal = {};
+      for (const k of Object.keys(a.local.arms)) armsLocal[k] = lerp3(a.local.arms[k], b.local.arms[k], t);
+
+      const worldYaw = lerpNum(a.worldYaw, b.worldYaw, t);
+      let pos;
+      if (b.orbitPivot) {
+        // True circular arc around Lead's planted axis (prevents chord-cutting / bone shrinking)
+        const dYaw = (b.worldYaw - a.worldYaw) * t;
+        pos = add3(b.orbitPivot, rotY(sub3([a.worldX, 0, a.worldZ], b.orbitPivot), dYaw));
+      } else {
+        pos = lerp3([a.worldX, 0, a.worldZ], [b.worldX, 0, b.worldZ], t);
+      }
+      const toWorld = p => add3(rotY(p, worldYaw), pos);
       return {
-        lead: lerpSkeleton(a.lead, b.lead, t, a.lWeight, b.lWeight, b.isTap),
-        follow: lerpSkeleton(a.follow, b.follow, t, a.fWeight, b.fWeight, b.isTap),
-        arms,
+        local: { lead: leadLocal, follow: followLocal, arms: armsLocal },
+        worldX: pos[0], worldZ: pos[2], worldYaw, orbitPivot: b.orbitPivot,
+        lead: transformSkeleton(leadLocal, toWorld),
+        follow: transformSkeleton(followLocal, toWorld),
+        arms: transformSkeleton(armsLocal, toWorld),
         // Keep highlight on the standing foot until the stepping foot crosses 50% weight share
         lWeight: t < 0.5 ? a.lWeight : b.lWeight,
         fWeight: t < 0.5 ? a.fWeight : b.fWeight,
@@ -923,24 +959,25 @@
 
       if (!fromFrame || (seqStep === 0 && poseKey !== lastPoseKey)) {
         coupleX = 0; coupleZ = 0; coupleYaw = 0;
-        fromFrame = buildCoupleFrame(node.pose, activeMotion, 0, 0, 0);
+        fromFrame = buildCoupleFrame(node.pose, activeMotion, 0, 0, 0, null);
         toFrame = fromFrame;
         lastPoseKey = poseKey;
         tweenAlpha = 1;
       } else if (poseKey !== lastPoseKey) {
         fromFrame = tweenAlpha < 1 ? lerpCoupleFrame(fromFrame, toFrame, tweenAlpha) : toFrame;
         const turn = moveTurnDelta(activeMove ? activeMove.move : '', activeMotion);
+        let orbitPivot = null;
         if (activeMotion.startsWith('orbit-')) {
-          // Pivot the couple around Lead's planted standing axis so Follow orbits around Lead
-          const leadPivot = fromFrame.lead.origin;
+          // Pivot the couple around Lead's planted standing axis so Follow orbits in a true circle
+          orbitPivot = [...fromFrame.lead.origin];
           const mid = [coupleX, 0, coupleZ];
-          const newMid = add3(leadPivot, rotY(sub3(mid, leadPivot), turn));
+          const newMid = add3(orbitPivot, rotY(sub3(mid, orbitPivot), turn));
           coupleX = newMid[0];
           coupleZ = newMid[2];
           coupleYaw += turn;
         } else {
           const leadStepZ = (activeMotion === 'forward' || activeMotion === 'ocho-rebound') ? 1 : ((activeMotion === 'back' || activeMotion === 'ocho-rock') ? -1 : 0);
-          const leadSideX = activeMotion === 'side-left' ? -1 : (activeMotion === 'side-right' ? 1 : 0);
+          const leadSideX = (activeMotion === 'side-left' || activeMotion === 'estrella-left') ? -1 : ((activeMotion === 'side-right' || activeMotion === 'estrella-right') ? 1 : 0);
           const stepVec = rotY([leadSideX * 0.14, 0, leadStepZ * 0.24], coupleYaw + turn * 0.5);
           coupleX += stepVec[0];
           coupleZ += stepVec[2];
@@ -950,10 +987,11 @@
         if (Math.hypot(coupleX, coupleZ) > 1.45) {
           const dx = -coupleX * 1.4, dz = -coupleZ * 1.4;
           coupleX += dx; coupleZ += dz;
+          if (orbitPivot) orbitPivot = [orbitPivot[0] + dx, 0, orbitPivot[2] + dz];
           fromFrame = shiftCoupleFrame(fromFrame, dx, dz);
         }
 
-        toFrame = buildCoupleFrame(node.pose, activeMotion, coupleX, coupleZ, coupleYaw);
+        toFrame = buildCoupleFrame(node.pose, activeMotion, coupleX, coupleZ, coupleYaw, orbitPivot);
         lastPoseKey = poseKey;
         const beatSec = 60 / Number(bpmSlider.value);
         const ticks = activeMove ? (activeMove.ticks || 2) : 2;
