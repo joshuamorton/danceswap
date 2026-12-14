@@ -52,12 +52,17 @@
       <div class="lg:col-span-5 flex flex-col gap-3 min-w-0">
         <!-- Top-Down Dancer Floor Animator -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 min-w-0">
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <span class="font-medium">Top-Down Floor View</span>
-            <span id="beatReadout" class="font-mono text-[var(--muted-foreground)]">Beat 0 / 0</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-medium">3D Couple View <span class="text-[var(--muted-foreground)] font-normal">(drag to orbit)</span></span>
+            <div class="flex items-center gap-1.5">
+              <button data-cam="iso" class="cam-btn px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]">3/4</button>
+              <button data-cam="side" class="cam-btn px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]">Side</button>
+              <button data-cam="top" class="cam-btn px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]">Top</button>
+              <span id="beatReadout" class="font-mono text-[var(--muted-foreground)] ml-1">Beat 0 / 0</span>
+            </div>
           </div>
-          <div class="w-full h-[210px] rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden">
-            <canvas id="floorCanvas" class="w-full h-full block"></canvas>
+          <div class="w-full h-[270px] rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+            <canvas id="floorCanvas" class="w-full h-full block cursor-grab"></canvas>
           </div>
           <div id="currentMoveBanner" class="text-xs font-mono px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] truncate text-[var(--foreground)]">Select or run a bridge sequence below</div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -601,29 +606,102 @@
       });
     }
 
-    // Draw Top-Down Dancer Floor View
-    function drawShoe(ctx, x, y, angle, weighted, color, label) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      ctx.beginPath();
-      ctx.roundRect(-7, -14, 14, 28, 7);
-      if (weighted) {
-        ctx.fillStyle = color;
-        ctx.fill();
-      } else {
-        ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.setLineDash([]);
+    // 3D Stick-Figure Couple Renderer (orbit camera + smooth pose tweening)
+    let camYaw = 0.62, camPitch = 0.34, camDragging = false, camLastX = 0, camLastY = 0;
+    let currentPoseState = null;
+    let targetPoseState = null;
+    let tweenAlpha = 1;
+    let lastFrameTime = performance.now();
+
+    function poseToNumerics(pose) {
+      const gap = pose.embrace === 'open' ? 0.56 : 0.34;
+      const laneX = pose.lane === 'outside-right' ? 0.28 : (pose.lane === 'outside-left' ? -0.28 : 0);
+      const lHipYaw = pose.facing === 'open-v-left' ? -0.35 : (pose.facing === 'open-v-right' ? 0.35 : 0);
+      const lChestYaw = lHipYaw * 0.5;
+      const fHipYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.72 : (pose.facing === 'open-v-right' ? -0.72 : 0));
+      const fChestYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.22 : (pose.facing === 'open-v-right' ? -0.22 : 0));
+      const fCross = pose.facing === 'cruzada' ? 1 : 0;
+      const fTrail = pose.free_leg === 'trailing-back' ? 1 : 0;
+      const fExtFront = pose.free_leg === 'extended-front' ? 1 : 0;
+      const openVal = pose.embrace === 'open' ? 1 : 0;
+      const leadBlock = pose.leg_space === 'lead-in-path' ? 1 : 0;
+      return {
+        gap, laneX, lHipYaw, lChestYaw, fHipYaw, fChestYaw,
+        lWeight: pose.lead_foot === 'left' ? -1 : 1,
+        fWeight: pose.follow_foot === 'left' ? -1 : 1,
+        fCross, fTrail, fExtFront, openVal, leadBlock,
+        raw: pose,
+      };
+    }
+
+    function lerpNum(a, b, t) { return a + (b - a) * t; }
+    function blendPose(a, b, t) {
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const res = {};
+      for (const k of ['gap','laneX','lHipYaw','lChestYaw','fHipYaw','fChestYaw','lWeight','fWeight','fCross','fTrail','fExtFront','openVal','leadBlock']) {
+        res[k] = lerpNum(a[k], b[k], e);
       }
-      ctx.fillStyle = weighted ? '#ffffff' : color;
-      ctx.font = 'bold 11px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, 0, 1);
-      ctx.restore();
+      res.stepArc = Math.sin(t * Math.PI);
+      res.raw = b.raw;
+      return res;
+    }
+
+    function rotY(p, yaw) {
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c];
+    }
+    function add3(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+    function mid3(a, b) { return [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5]; }
+
+    function buildDancerSkeleton(origin, hipYaw, chestYaw, height, weightSide, opts) {
+      const hipH = height * 0.52, shH = height * 0.82, headH = height * 0.94;
+      const pelvis = add3(origin, [0, hipH, 0]);
+      const lHip = add3(origin, rotY([-0.12, hipH, 0], hipYaw));
+      const rHip = add3(origin, rotY([0.12, hipH, 0], hipYaw));
+      const chest = add3(origin, [0, shH, 0]);
+      const head = add3(origin, [0, headH, 0]);
+      const lSh = add3(origin, rotY([-0.21, shH, 0], chestYaw));
+      const rSh = add3(origin, rotY([0.21, shH, 0], chestYaw));
+
+      let lf = [-0.11, 0, weightSide < 0 ? 0.02 : -0.05];
+      let rf = [0.11, 0, weightSide > 0 ? 0.02 : -0.05];
+      if (opts.stepArc > 0.02) {
+        if (weightSide < 0) rf[1] += opts.stepArc * 0.06;
+        else lf[1] += opts.stepArc * 0.06;
+      }
+      if (opts.cross > 0.01) {
+        lf[0] = lerpNum(lf[0], 0.09, opts.cross); lf[2] = lerpNum(lf[2], 0.14, opts.cross);
+        rf[0] = lerpNum(rf[0], -0.03, opts.cross); rf[2] = lerpNum(rf[2], -0.04, opts.cross);
+      }
+      if (opts.trail > 0.01) {
+        const free = weightSide < 0 ? rf : lf;
+        free[2] = lerpNum(free[2], -0.44, opts.trail); free[1] = lerpNum(free[1], 0.28, opts.trail);
+      }
+      if (opts.extFront > 0.01) {
+        const free = weightSide < 0 ? rf : lf;
+        free[2] = lerpNum(free[2], 0.34, opts.extFront); free[1] = lerpNum(free[1], 0.06, opts.extFront);
+      }
+      if (opts.leadBlock > 0.01) {
+        const free = weightSide < 0 ? rf : lf;
+        free[2] = lerpNum(free[2], 0.24, opts.leadBlock);
+      }
+
+      const lFoot = add3(origin, rotY(lf, hipYaw));
+      const rFoot = add3(origin, rotY(rf, hipYaw));
+      const fwd = rotY([0, 0, 0.09], hipYaw);
+      const lKnee = add3(mid3(lHip, lFoot), [fwd[0], 0.02 + (lf[1] > 0.1 ? 0.08 : 0), fwd[2]]);
+      const rKnee = add3(mid3(rHip, rFoot), [fwd[0], 0.02 + (rf[1] > 0.1 ? 0.08 : 0), fwd[2]]);
+      return { origin, pelvis, lHip, rHip, lKnee, rKnee, lFoot, rFoot, chest, head, lSh, rSh };
+    }
+
+    function project3D(p, w, h) {
+      const tx = p[0], ty = p[1] - 0.92, tz = p[2];
+      const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+      const x1 = tx * cy - tz * sy, z1 = tx * sy + tz * cy;
+      const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+      const y2 = ty * cp - z1 * sp, z2 = ty * sp + z1 * cp + 3.45;
+      const focal = Math.min(w, h) * 1.48;
+      return { x: w * 0.5 + (x1 / z2) * focal, y: h * 0.54 - (y2 / z2) * focal, z: z2 };
     }
 
     function drawFloor() {
@@ -631,97 +709,132 @@
       const pal = getPalette();
       ctx.clearRect(0, 0, w, h);
 
-      // Subtle floor grid
-      ctx.strokeStyle = pal.border;
-      ctx.globalAlpha = 0.25;
-      ctx.lineWidth = 1;
-      for (let x = 24; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-      for (let y = 24; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-      ctx.globalAlpha = 1;
-
-      const nodeId = activeSeq ? activeSeq.nodes[seqStep] : startId;
-      const node = activeGraph.nodes[nodeId];
+      const node = activeGraph.nodes[activeSeq ? activeSeq.nodes[seqStep] : startId];
       if (!node) return;
-      const pose = node.pose;
-
-      const cx = w * 0.5;
-      const cy = h * 0.52;
-      const gap = pose.embrace === 'open' ? 54 : 34;
-      const laneShift = pose.lane === 'outside-right' ? 28 : (pose.lane === 'outside-left' ? -28 : 0);
-
-      // Lead (bottom, facing UP)
-      const lx = cx + laneShift * 0.5;
-      const ly = cy + gap;
-      const leadAngle = pose.facing === 'open-v-left' ? -0.35 : (pose.facing === 'open-v-right' ? 0.35 : 0);
-
-      // Follow (top, facing DOWN)
-      const fx = cx - laneShift * 0.5;
-      const fy = cy - gap;
-      const followAngle = Math.PI + (pose.facing === 'open-v-left' ? 0.55 : (pose.facing === 'open-v-right' ? -0.55 : 0));
-
-      // Embrace connection lines
-      ctx.strokeStyle = pal.muted;
-      ctx.lineWidth = 2;
-      ctx.setLineDash(pose.embrace === 'open' ? [5, 4] : []);
-      ctx.beginPath();
-      ctx.moveTo(lx - 26, ly - 6); ctx.lineTo(fx - 26, fy + 6);
-      ctx.moveTo(lx + 26, ly - 6); ctx.lineTo(fx + 26, fy + 6);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Lead torso + feet
-      const leadColor = pal.groups.parallel;
-      ctx.save();
-      ctx.translate(lx, ly);
-      ctx.rotate(leadAngle);
-      ctx.fillStyle = leadColor;
-      ctx.globalAlpha = 0.2;
-      ctx.beginPath(); ctx.ellipse(0, 0, 32, 14, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = leadColor; ctx.lineWidth = 2; ctx.stroke();
-      drawShoe(ctx, -14, 0, 0, pose.lead_foot === 'left', leadColor, 'L');
-      drawShoe(ctx, 14, 0, 0, pose.lead_foot === 'right', leadColor, 'R');
-      ctx.restore();
-
-      // Follow torso + feet
-      const followColor = pal.groups.crossed;
-      ctx.save();
-      ctx.translate(fx, fy);
-      ctx.rotate(followAngle);
-      ctx.fillStyle = followColor;
-      ctx.globalAlpha = 0.2;
-      ctx.beginPath(); ctx.ellipse(0, 0, 30, 13, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = followColor; ctx.lineWidth = 2; ctx.stroke();
-
-      let flx = -13, fly = 0, frx = 13, fry = 0;
-      if (pose.facing === 'cruzada') {
-        // Left foot crossed in front of Right
-        flx = 6; fly = -10; frx = -2; fry = 6;
-      } else if (pose.free_leg === 'trailing-back') {
-        if (pose.follow_foot === 'left') { fry = 22; } else { fly = 22; }
-      } else if (pose.free_leg === 'extended-front') {
-        if (pose.follow_foot === 'left') { fry = -22; } else { fly = -22; }
+      const desired = poseToNumerics(node.pose);
+      if (!currentPoseState) { currentPoseState = desired; targetPoseState = desired; tweenAlpha = 1; }
+      else if (targetPoseState.raw !== node.pose) {
+        currentPoseState = tweenAlpha < 1 ? blendPose(currentPoseState, targetPoseState, tweenAlpha) : targetPoseState;
+        targetPoseState = desired;
+        tweenAlpha = 0;
       }
-      drawShoe(ctx, flx, fly, 0, pose.follow_foot === 'left', followColor, 'L');
-      drawShoe(ctx, frx, fry, 0, pose.follow_foot === 'right', followColor, 'R');
-      ctx.restore();
 
-      // Status badges on canvas
-      ctx.fillStyle = pal.muted;
-      ctx.font = '12px monospace';
-      ctx.textAlign = 'left';
-      ctx.fillText(`LEAD (${pose.lead_foot})`, 10, h - 12);
-      ctx.fillText(`FOLLOW (${pose.follow_foot})`, 10, 18);
+      const p = tweenAlpha < 1 ? blendPose(currentPoseState, targetPoseState, tweenAlpha) : targetPoseState;
 
-      const sys = pose.lead_foot !== pose.follow_foot ? 'parallel' : 'crossed';
-      const rightTags = [sys, pose.lane, pose.facing, pose.embrace];
+      ctx.strokeStyle = pal.border; ctx.globalAlpha = 0.28; ctx.lineWidth = 1;
+      for (let g = -1.2; g <= 1.21; g += 0.3) {
+        const a = project3D([g, 0, -1.2], w, h), b = project3D([g, 0, 1.2], w, h);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        const c = project3D([-1.2, 0, g], w, h), d = project3D([1.2, 0, g], w, h);
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      const lead = buildDancerSkeleton([p.laneX * 0.5, 0, -p.gap * 0.5], p.lHipYaw, p.lChestYaw, 1.78, p.lWeight, { cross: 0, trail: 0, extFront: 0, leadBlock: p.leadBlock, stepArc: p.stepArc || 0 });
+      const follow = buildDancerSkeleton([-p.laneX * 0.5, 0, p.gap * 0.5], p.fHipYaw, p.fChestYaw, 1.66, p.fWeight, { cross: p.fCross, trail: p.fTrail, extFront: p.fExtFront, leadBlock: 0, stepArc: p.stepArc || 0 });
+
+      const handMid = add3(mid3(lead.lSh, follow.rSh), [-0.22 - p.openVal * 0.08, -0.14, 0]);
+      const leadLElbow = add3(mid3(lead.lSh, handMid), [-0.06, -0.14, -0.04]);
+      const followRElbow = add3(mid3(follow.rSh, handMid), [-0.06, -0.14, 0.04]);
+      const leadRHand = p.openVal > 0.5 ? add3(mid3(lead.rSh, follow.lSh), [0.18, -0.16, 0]) : add3(follow.chest, [0.06, -0.06, 0.08]);
+      const leadRElbow = add3(mid3(lead.rSh, leadRHand), [0.14, -0.12, 0]);
+      const followLHand = p.openVal > 0.5 ? leadRHand : add3(lead.rSh, [0.02, 0.02, -0.04]);
+      const followLElbow = add3(mid3(follow.lSh, followLHand), [0.12, -0.1, 0]);
+
+      const leadColor = pal.groups.parallel, followColor = pal.groups.crossed;
+      for (const [dancer, col, wSide] of [[lead, leadColor, p.lWeight], [follow, followColor, p.fWeight]]) {
+        const sh = project3D([dancer.origin[0], 0, dancer.origin[2]], w, h);
+        ctx.fillStyle = pal.border; ctx.globalAlpha = 0.28;
+        ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        const wf = wSide < 0 ? dancer.lFoot : dancer.rFoot;
+        const wp = project3D([wf[0], 0.01, wf[2]], w, h);
+        ctx.strokeStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(wp.x, wp.y, 11, 5, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      const primitives = [];
+      function addBones(d, col, arms) {
+        const segs = [
+          [d.lFoot, d.lKnee, 3.2], [d.lKnee, d.lHip, 3.6],
+          [d.rFoot, d.rKnee, 3.2], [d.rKnee, d.rHip, 3.6],
+          [d.lHip, d.rHip, 3.6], [d.pelvis, d.chest, 4.4],
+          [d.lSh, d.rSh, 4.0], ...arms,
+        ];
+        for (const [a, b, lw] of segs) {
+          const pa = project3D(a, w, h), pb = project3D(b, w, h);
+          primitives.push({ kind: 'line', z: (pa.z + pb.z) * 0.5, pa, pb, lw, col });
+        }
+        const ph = project3D(d.head, w, h);
+        primitives.push({ kind: 'head', z: ph.z, p: ph, r: Math.max(7, 36 / ph.z), col });
+        for (const [ft, isW] of [[d.lFoot, d === lead ? p.lWeight < 0 : p.fWeight < 0], [d.rFoot, d === lead ? p.lWeight > 0 : p.fWeight > 0]]) {
+          const pf = project3D(ft, w, h);
+          primitives.push({ kind: 'foot', z: pf.z, p: pf, weighted: isW, col });
+        }
+      }
+
+      addBones(lead, leadColor, [[lead.lSh, leadLElbow, 2.8], [leadLElbow, handMid, 2.5], [lead.rSh, leadRElbow, 2.8], [leadRElbow, leadRHand, 2.5]]);
+      addBones(follow, followColor, [[follow.rSh, followRElbow, 2.8], [followRElbow, handMid, 2.5], [follow.lSh, followLElbow, 2.8], [followLElbow, followLHand, 2.5]]);
+
+      primitives.sort((a, b) => b.z - a.z);
+      ctx.lineCap = 'round';
+      for (const item of primitives) {
+        if (item.kind === 'line') {
+          ctx.strokeStyle = item.col; ctx.lineWidth = item.lw;
+          ctx.beginPath(); ctx.moveTo(item.pa.x, item.pa.y); ctx.lineTo(item.pb.x, item.pb.y); ctx.stroke();
+        } else if (item.kind === 'head') {
+          ctx.fillStyle = pal.bg; ctx.strokeStyle = item.col; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(item.p.x, item.p.y, item.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (item.kind === 'foot') {
+          ctx.beginPath(); ctx.arc(item.p.x, item.p.y, item.weighted ? 4.8 : 3.5, 0, Math.PI * 2);
+          if (item.weighted) { ctx.fillStyle = item.col; ctx.fill(); }
+          else { ctx.fillStyle = pal.bg; ctx.fill(); ctx.strokeStyle = item.col; ctx.lineWidth = 1.8; ctx.stroke(); }
+        }
+      }
+
+      const pose = node.pose;
+      ctx.font = '12px monospace'; ctx.textAlign = 'left';
+      ctx.fillStyle = leadColor; ctx.fillText(`LEAD (${pose.lead_foot})`, 10, h - 12);
+      ctx.fillStyle = followColor; ctx.fillText(`FOLLOW (${pose.follow_foot})`, 10, 18);
+      const rightTags = [pose.lead_foot !== pose.follow_foot ? 'parallel' : 'crossed', pose.lane, pose.facing, pose.embrace];
       if (pose.free_leg !== 'collected') rightTags.push(pose.free_leg);
       if (!pose.in_sync) rightTags.push('async');
-      ctx.textAlign = 'right';
-      ctx.fillStyle = pal.fg;
+      ctx.textAlign = 'right'; ctx.fillStyle = pal.fg;
       ctx.fillText(rightTags.join(' · '), w - 10, 18);
     }
+
+    floorCanvas.addEventListener('pointerdown', evt => {
+      camDragging = true; camLastX = evt.clientX; camLastY = evt.clientY;
+      floorCanvas.setPointerCapture(evt.pointerId);
+    });
+    floorCanvas.addEventListener('pointermove', evt => {
+      if (!camDragging) return;
+      camYaw += (evt.clientX - camLastX) * 0.012;
+      camPitch = Math.max(-0.05, Math.min(1.42, camPitch + (evt.clientY - camLastY) * 0.01));
+      camLastX = evt.clientX; camLastY = evt.clientY;
+      drawFloor();
+    });
+    floorCanvas.addEventListener('pointerup', () => { camDragging = false; });
+
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.cam === 'iso') { camYaw = 0.62; camPitch = 0.34; }
+        else if (btn.dataset.cam === 'side') { camYaw = 1.52; camPitch = 0.16; }
+        else if (btn.dataset.cam === 'top') { camYaw = 0.0; camPitch = 1.38; }
+        drawFloor();
+      });
+    });
+
+    function animLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      if (tweenAlpha < 1) {
+        tweenAlpha = Math.min(1, tweenAlpha + dt * 4.5);
+        drawFloor();
+      }
+      requestAnimationFrame(animLoop);
+    }
+    requestAnimationFrame(animLoop);
 
     function drawAll() {
       drawGraph();
