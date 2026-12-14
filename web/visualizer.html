@@ -1054,25 +1054,71 @@
       };
     }
 
+    function pinFootTo(skel, footKey, target) {
+      const cur = skel[footKey];
+      const dx = target[0] - cur[0];
+      const dz = target[2] - cur[2];
+      const out = {};
+      for (const k of Object.keys(skel)) {
+        if (k === '_meta') {
+          out._meta = { ...skel._meta, origin: [skel._meta.origin[0] + dx, skel._meta.origin[1], skel._meta.origin[2] + dz] };
+        } else {
+          out[k] = [skel[k][0] + dx, skel[k][1], skel[k][2] + dz];
+        }
+      }
+      return out;
+    }
+
     function lerpSkeleton(a, b, t, weightFrom, weightTo, isTap) {
       const arc = Math.sin(t * Math.PI);
-      // Angularly interpolate hipYaw/chestYaw whenever pivoting so hips spin cleanly instead of pinching flat
       if (a._meta && b._meta && Math.abs(b._meta.hipYaw - a._meta.hipYaw) > 0.15) {
-        const origin = lerp3(a._meta.origin, b._meta.origin, t);
-        const hipYaw = lerpNum(a._meta.hipYaw, b._meta.hipYaw, t);
-        const chestYaw = lerpNum(a._meta.chestYaw, b._meta.chestYaw, t);
-        const lf = lerp3(a._meta.lf, b._meta.lf, t);
-        const rf = lerp3(a._meta.rf, b._meta.rf, t);
-        const cross = lerpNum(a._meta.cross, b._meta.cross, t);
-        if (weightTo !== weightFrom) {
-          if (weightTo < 0) lf[1] += arc * 0.035;
-          else rf[1] += arc * 0.035;
-        } else {
-          // On-axis pivot (no weight transfer): lift free foot slightly as it sweeps around the standing foot
+        // Case 1: Pure on-axis pivot (no weight transfer, e.g. pivot-reverse, pivot-open-v)
+        // Pin the standing foot so the body and free leg pivot cleanly around the weighted leg
+        if (weightTo === weightFrom) {
+          const standKey = weightTo < 0 ? 'lFoot' : 'rFoot';
+          const hipYaw = lerpNum(a._meta.hipYaw, b._meta.hipYaw, t);
+          const chestYaw = lerpNum(a._meta.chestYaw, b._meta.chestYaw, t);
+          const lf = lerp3(a._meta.lf, b._meta.lf, t);
+          const rf = lerp3(a._meta.rf, b._meta.rf, t);
           if (weightTo < 0) rf[1] += arc * 0.03;
           else lf[1] += arc * 0.03;
+          const skel = skeletonFromFeet(
+            lerp3(a._meta.origin, b._meta.origin, t),
+            hipYaw, chestYaw, b._meta.height, lf, rf,
+            lerpNum(a._meta.cross, b._meta.cross, t)
+          );
+          return pinFootTo(skel, standKey, lerp3(a[standKey], b[standKey], t));
         }
-        return skeletonFromFeet(origin, hipYaw, chestYaw, b._meta.height, lf, rf, cross);
+
+        // Case 2: Pivoted step (ocho / molinete) -> 2 clean phases (Pivot FIRST on standing foot, THEN step straight out)
+        // Eliminates the corkscrew effect and makes forward/back molinete pivots clearly visible
+        const split = 0.38;
+        const standKey = weightFrom < 0 ? 'lFoot' : 'rFoot';
+        const collectLf = weightFrom < 0 ? [-0.08, 0, 0] : [-0.06, 0, 0];
+        const collectRf = weightFrom > 0 ? [ 0.08, 0, 0] : [ 0.06, 0, 0];
+        if (t < split) {
+          const u = t / split;
+          const hipYaw = lerpNum(a._meta.hipYaw, b._meta.hipYaw, u);
+          const chestYaw = lerpNum(a._meta.chestYaw, b._meta.chestYaw, u);
+          const lf = lerp3(a._meta.lf, collectLf, u);
+          const rf = lerp3(a._meta.rf, collectRf, u);
+          const skel = skeletonFromFeet(a._meta.origin, hipYaw, chestYaw, b._meta.height, lf, rf, lerpNum(a._meta.cross, 0, u));
+          return pinFootTo(skel, standKey, a[standKey]);
+        } else {
+          const v = (t - split) / (1 - split);
+          const stepArc = Math.sin(v * Math.PI);
+          const splitSkel = pinFootTo(
+            skeletonFromFeet(a._meta.origin, b._meta.hipYaw, b._meta.chestYaw, b._meta.height, collectLf, collectRf, 0),
+            standKey,
+            a[standKey]
+          );
+          const origin = lerp3(splitSkel._meta.origin, b._meta.origin, v);
+          const lf = lerp3(collectLf, b._meta.lf, v);
+          const rf = lerp3(collectRf, b._meta.rf, v);
+          if (weightTo < 0) lf[1] += stepArc * 0.035;
+          else rf[1] += stepArc * 0.035;
+          return skeletonFromFeet(origin, b._meta.hipYaw, b._meta.chestYaw, b._meta.height, lf, rf, lerpNum(0, b._meta.cross, v));
+        }
       }
       const out = {};
       for (const k of ['origin','pelvis','lHip','rHip','lKnee','rKnee','lFoot','rFoot','chest','head','lSh','rSh']) {
@@ -1116,11 +1162,15 @@
       const armsLocal = {};
       for (const k of Object.keys(a.local.arms)) armsLocal[k] = lerp3(a.local.arms[k], b.local.arms[k], t);
 
-      const worldYaw = lerpNum(a.worldYaw, b.worldYaw, t);
+      // During a molinete orbit step where Follow pivots first, hold the 90° world orbit during the pivot phase
+      // so the forward hip pivot doesn't cancel out against the opposite-sign world rotation
+      const followPivoting = a.local.follow._meta && b.local.follow._meta && Math.abs(b.local.follow._meta.hipYaw - a.local.follow._meta.hipYaw) > 0.15;
+      const orbitT = (b.orbitPivot && followPivoting) ? (t < 0.38 ? 0 : (t - 0.38) / 0.62) : t;
+      const worldYaw = lerpNum(a.worldYaw, b.worldYaw, orbitT);
       let pos;
       if (b.orbitPivot) {
         // True circular arc around Lead's planted axis (prevents chord-cutting / bone shrinking)
-        const dYaw = (b.worldYaw - a.worldYaw) * t;
+        const dYaw = (b.worldYaw - a.worldYaw) * orbitT;
         pos = add3(b.orbitPivot, rotY(sub3([a.worldX, 0, a.worldZ], b.orbitPivot), dYaw));
       } else {
         pos = lerp3([a.worldX, 0, a.worldZ], [b.worldX, 0, b.worldZ], t);
