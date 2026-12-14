@@ -1009,7 +1009,7 @@
       const lHipYaw = 0;
       const lChestYaw = pose.facing === 'open-v-left' ? -0.22 : (pose.facing === 'open-v-right' ? 0.22 : 0);
       const isPivotOpenV = moveName.startsWith('pivot-open-v');
-      const hipAngle = (isOrbit || isOchoStep || isPivotReverse || isPivotOpenV) ? 1.22 : 0.85;
+      const hipAngle = (pose.facing === 'open-v-left' || pose.facing === 'open-v-right') ? 1.22 : 0.85;
       const fHipYaw = Math.PI + (pose.facing === 'open-v-left' ? hipAngle : (pose.facing === 'open-v-right' ? -hipAngle : 0));
       const fChestYaw = Math.PI + (pose.facing === 'open-v-left' ? 0.20 : (pose.facing === 'open-v-right' ? -0.20 : 0));
       // In open-v-left, Follow faces -x (so after stepping toward +x and pivoting to open-v-left, she stands at +x ready to step toward -x)
@@ -1046,13 +1046,14 @@
       const armsLocal = { handMid, leadLElbow, followRElbow, leadRHand, leadRElbow, followLHand, followLElbow };
 
       const toWorld = p => add3(rotY(p, worldYaw), [worldX, 0, worldZ]);
+      const ochoDir = isOchoStep ? (pose.facing === 'open-v-right' ? -1 : (pose.facing === 'open-v-left' ? 1 : 0)) : 0;
       return {
         local: { lead: leadLocal, follow: followLocal, arms: armsLocal },
         worldX, worldZ, worldYaw, orbitPivot,
         lead: transformSkeleton(leadLocal, toWorld),
         follow: transformSkeleton(followLocal, toWorld),
         arms: transformSkeleton(armsLocal, toWorld),
-        lWeight, fWeight, leadStepZ, leadSideX, isTap,
+        lWeight, fWeight, leadStepZ, leadSideX, isTap, isOchoStep, ochoDir,
       };
     }
 
@@ -1161,10 +1162,36 @@
     }
 
     function lerpCoupleFrame(a, b, t) {
-      const leadLocal = lerpSkeleton(a.local.lead, b.local.lead, t, a.lWeight, b.lWeight, b.isTap);
+      let leadLocal = lerpSkeleton(a.local.lead, b.local.lead, t, a.lWeight, b.lWeight, b.isTap);
       const followLocal = lerpSkeleton(a.local.follow, b.local.follow, t, a.fWeight, b.fWeight, b.isTap);
       const armsLocal = {};
       for (const k of Object.keys(a.local.arms)) armsLocal[k] = lerp3(a.local.arms[k], b.local.arms[k], t);
+
+      // Lead's ocho footwork: standing foot stays planted while free foot glides along the floor (y=0)
+      // in a smooth touch-slide during Follow's step and slides back to collect during Follow's pivot
+      if (b.isOchoStep && b.ochoDir && a.lWeight === b.lWeight) {
+        const slideEnv = t < 0.52 ? (t / 0.52) : (1 - (t - 0.52) / 0.48);
+        const slide = Math.sin(slideEnv * Math.PI * 0.5);
+        const freeSide = a.lWeight < 0 ? 1 : -1;
+        const freeKey = a.lWeight < 0 ? 'rFoot' : 'lFoot';
+        const freeKneeKey = a.lWeight < 0 ? 'rKnee' : 'lKnee';
+        const freeHipKey = a.lWeight < 0 ? 'rHip' : 'lHip';
+        const towardFree = (b.ochoDir === freeSide);
+        const slideDx = towardFree ? (freeSide * 0.17 * slide) : (freeSide * 0.05 * slide);
+        const slideDz = towardFree ? (-0.04 * slide) : (-0.14 * slide);
+        const bodyShiftX = b.ochoDir * 0.045 * slide;
+        const shifted = { ...leadLocal };
+        for (const k of ['origin', 'pelvis', 'lHip', 'rHip', 'chest', 'head', 'lSh', 'rSh']) {
+          shifted[k] = [leadLocal[k][0] + bodyShiftX, leadLocal[k][1], leadLocal[k][2]];
+        }
+        shifted[freeKey] = [leadLocal[freeKey][0] + slideDx, 0, leadLocal[freeKey][2] + slideDz];
+        shifted[freeKneeKey] = add3(mid3(shifted[freeHipKey], shifted[freeKey]), [0, 0.02, 0.08]);
+        const standKey = a.lWeight < 0 ? 'lFoot' : 'rFoot';
+        const standKneeKey = a.lWeight < 0 ? 'lKnee' : 'rKnee';
+        const standHipKey = a.lWeight < 0 ? 'lHip' : 'rHip';
+        shifted[standKneeKey] = add3(mid3(shifted[standHipKey], shifted[standKey]), [0, 0.02, 0.09]);
+        leadLocal = shifted;
+      }
 
       // During a molinete orbit step, complete the 90° orbit during the step phase (0..0.52),
       // then hold worldYaw steady while Follow pivots cleanly on her newly weighted foot (0.52..1)
@@ -1190,6 +1217,7 @@
         lWeight: t < 0.5 ? a.lWeight : b.lWeight,
         fWeight: t < 0.5 ? a.fWeight : b.fWeight,
         leadStepZ: b.leadStepZ, leadSideX: b.leadSideX, isTap: b.isTap,
+        isOchoStep: b.isOchoStep, ochoDir: b.ochoDir,
       };
     }
 

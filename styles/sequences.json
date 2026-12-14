@@ -67,11 +67,11 @@
       "name": "Pivoted Ochos (Loop)",
       "category": "Tango · Ochos & Cuts",
       "aliases": ["ocho", "figure eight", "ochos adelante", "forward ochos"],
-      "description": "Lead stays planted while Follow pivots 140° on-axis and glides through alternating ochos.",
+      "description": "Continuous alternating forward ochos: Follow steps, transfers weight, and pivots 140° on the new standing foot while Lead guides with a floor-sliding touch step.",
       "graph": "tango",
       "kind": "manual",
-      "start": "lead=left, follow=right, lane=in-line, facing=square, follow_free_leg=collected, leg_space=clear",
-      "moves": ["pivot-open-v-left", "ocho", "ocho", "square-up"]
+      "start": "lead=left, follow=right, lane=in-line, facing=open-v-left, follow_free_leg=collected, leg_space=clear",
+      "moves": ["ocho", "ocho"]
     },
     {
       "id": "molinete-ccw",
