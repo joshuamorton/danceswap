@@ -574,16 +574,16 @@
           maxStepsSlider.value = 3; maxStepsVal.textContent = '3';
           runBridgeSearch();
         } else if (p === 'uk-basic-1') {
-          applyManualSequence('uk_uk', 'L(foot=right, lane=in-line, embrace=close, frame=neutral) | F(foot=left, lane=in-line, embrace=close, frame=neutral)',
+          applyManualSequence('uk_uk', 'LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)',
             ['side-left', 'side-right']);
         } else if (p === 'uk-basic-2') {
-          applyManualSequence('uk_uk', 'L(foot=right, lane=in-line, embrace=close, frame=neutral) | F(foot=left, lane=in-line, embrace=close, frame=neutral)',
+          applyManualSequence('uk_uk', 'LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)',
             ['side-left', 'basic-tap', 'side-right', 'basic-tap']);
         } else if (p === 'uk-basic-3') {
-          applyManualSequence('uk_uk', 'L(foot=right, lane=in-line, embrace=close, frame=neutral) | F(foot=left, lane=in-line, embrace=close, frame=neutral)',
+          applyManualSequence('uk_uk', 'LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)',
             ['march-forward', 'march-forward', 'march-forward', 'basic-tap', 'march-back', 'march-back', 'march-back', 'basic-tap']);
         } else if (p === 'uk-estrella') {
-          applyManualSequence('uk_uk', 'L(foot=right, lane=in-line, embrace=close, frame=neutral) | F(foot=left, lane=in-line, embrace=close, frame=neutral)',
+          applyManualSequence('uk_uk', 'LEAD(foot=right, lane=in-line, embrace=close, frame=neutral) | FOLLOW(foot=left, lane=in-line, embrace=close, frame=neutral)',
             [
               'estrella-step-left', 'basic-tap',
               'estrella-step-right', 'basic-tap',
