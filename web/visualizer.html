@@ -1187,7 +1187,7 @@
       return out;
     }
 
-    function lerpSkeleton(a, b, t, weightFrom, weightTo, isTap, ochoStepDir = 0) {
+    function lerpSkeleton(a, b, t, weightFrom, weightTo, isTap, ochoStepDir = 0, pivotFirst = false) {
       const arc = Math.sin(t * Math.PI);
       if (a._meta && b._meta && Math.abs(b._meta.hipYaw - a._meta.hipYaw) > 0.15) {
         // Case 1: Pure on-axis pivot (no weight transfer, e.g. pivot-reverse, pivot-open-v)
@@ -1208,8 +1208,40 @@
           return pinFootTo(skel, standKey, lerp3(a[standKey], b[standKey], t));
         }
 
-        // Case 2: Pivoted step (ocho / back-ocho / molinete) -> Step & transfer weight FIRST along a.hipYaw,
-        // THEN pivot AFTER the weight change on the newly weighted foot (pinned to b[newStandKey])
+        // Case 2a: Molinete orbit step (pivotFirst = true) -> Pivot FIRST on old standing foot (0..0.36),
+        // THEN orbit & step cleanly into the grapevine position (0.36..1.0)
+        if (pivotFirst) {
+          const split = 0.36;
+          const oldStandKey = weightFrom < 0 ? 'lFoot' : 'rFoot';
+          const collectLf = weightFrom < 0 ? [-0.08, 0, 0] : [-0.06, 0, 0];
+          const collectRf = weightFrom > 0 ? [ 0.08, 0, 0] : [ 0.06, 0, 0];
+          const splitSkel = pinFootTo(
+            skeletonFromFeet(a._meta.origin, b._meta.hipYaw, b._meta.chestYaw, b._meta.height, collectLf, collectRf, 0),
+            oldStandKey,
+            a[oldStandKey]
+          );
+          if (t < split) {
+            const u = t / split;
+            const hipYaw = lerpNum(a._meta.hipYaw, b._meta.hipYaw, u);
+            const chestYaw = lerpNum(a._meta.chestYaw, b._meta.chestYaw, u);
+            const lf = lerp3(a._meta.lf, collectLf, u);
+            const rf = lerp3(a._meta.rf, collectRf, u);
+            const skel = skeletonFromFeet(a._meta.origin, hipYaw, chestYaw, b._meta.height, lf, rf, lerpNum(a._meta.cross, 0, u));
+            return pinFootTo(skel, oldStandKey, a[oldStandKey]);
+          } else {
+            const v = (t - split) / (1 - split);
+            const stepArc = Math.sin(v * Math.PI);
+            const origin = lerp3(splitSkel._meta.origin, b._meta.origin, v);
+            const lf = lerp3(collectLf, b._meta.lf, v);
+            const rf = lerp3(collectRf, b._meta.rf, v);
+            if (weightTo < 0) lf[1] += stepArc * 0.035;
+            else rf[1] += stepArc * 0.035;
+            return skeletonFromFeet(origin, b._meta.hipYaw, b._meta.chestYaw, b._meta.height, lf, rf, lerpNum(0, b._meta.cross, v));
+          }
+        }
+
+        // Case 2b: Ocho / back-ocho (pivotFirst = false) -> Step & transfer weight FIRST along a.hipYaw (0..0.52),
+        // THEN pivot AFTER the weight change on the newly weighted foot pinned to b[newStandKey] (0.52..1.0)
         const split = 0.52;
         const newStandKey = weightTo < 0 ? 'lFoot' : 'rFoot';
         const collectLf = weightTo < 0 ? [-0.08, 0, 0] : [-0.06, 0, 0];
@@ -1277,9 +1309,10 @@
     }
 
     function lerpCoupleFrame(a, b, t) {
+      const isOrbitPivot = Boolean(b.orbitPivot);
       let leadLocal = lerpSkeleton(a.local.lead, b.local.lead, t, a.lWeight, b.lWeight, b.isTap);
       const followStepDir = b.isBackOcho ? -1 : (b.isOchoStep ? 1 : 0);
-      const followLocal = lerpSkeleton(a.local.follow, b.local.follow, t, a.fWeight, b.fWeight, b.isTap, followStepDir);
+      const followLocal = lerpSkeleton(a.local.follow, b.local.follow, t, a.fWeight, b.fWeight, b.isTap, followStepDir, isOrbitPivot);
       const armsLocal = {};
       for (const k of Object.keys(a.local.arms)) armsLocal[k] = lerp3(a.local.arms[k], b.local.arms[k], t);
 
@@ -1311,10 +1344,10 @@
         leadLocal = shifted;
       }
 
-      // During a molinete orbit step, complete the 90° orbit during the step phase (0..0.52),
-      // then hold worldYaw steady while Follow pivots cleanly on her newly weighted foot (0.52..1)
+      // During a molinete orbit step where Follow pivots first (0..0.36), hold the 90° world orbit during the pivot
+      // so the forward/back hip pivot is clearly visible on her planted standing foot before she orbits (0.36..1.0)
       const followPivoting = a.local.follow._meta && b.local.follow._meta && Math.abs(b.local.follow._meta.hipYaw - a.local.follow._meta.hipYaw) > 0.15;
-      const orbitT = (b.orbitPivot && followPivoting) ? Math.min(1, t / 0.52) : t;
+      const orbitT = (isOrbitPivot && followPivoting) ? (t < 0.36 ? 0 : (t - 0.36) / 0.64) : t;
       const worldYaw = lerpNum(a.worldYaw, b.worldYaw, orbitT);
       let pos;
       if (b.orbitPivot) {
@@ -1325,6 +1358,7 @@
         pos = lerp3([a.worldX, 0, a.worldZ], [b.worldX, 0, b.worldZ], t);
       }
       const toWorld = p => add3(rotY(p, worldYaw), pos);
+      const fWeightSplit = (isOrbitPivot && followPivoting) ? 0.62 : 0.48;
       return {
         local: { lead: leadLocal, follow: followLocal, arms: armsLocal },
         worldX: pos[0], worldZ: pos[2], worldYaw, orbitPivot: b.orbitPivot,
@@ -1333,7 +1367,7 @@
         arms: transformSkeleton(armsLocal, toWorld),
         // Keep highlight on the standing foot until the stepping foot crosses 50% weight share
         lWeight: t < 0.5 ? a.lWeight : b.lWeight,
-        fWeight: t < 0.5 ? a.fWeight : b.fWeight,
+        fWeight: t < fWeightSplit ? a.fWeight : b.fWeight,
         leadStepZ: b.leadStepZ, leadSideX: b.leadSideX, isTap: b.isTap,
         isOchoStep: b.isOchoStep, isBackOcho: b.isBackOcho, isWalkingOcho: b.isWalkingOcho, ochoDir: b.ochoDir,
       };
