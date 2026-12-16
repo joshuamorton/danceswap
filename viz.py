@@ -120,6 +120,7 @@ def export_single_graph(key: str, style_path: Path) -> dict[str, object]:
             "y": pos[s][1],
             "group": _single_group(s),
             "pose": _single_pose(s),
+            "state": d,
         })
 
     edges = []
@@ -169,6 +170,13 @@ def export_fusion_graph(key: str, lead_path: Path, follow_path: Path) -> dict[st
             "y": pos[s][1],
             "group": _fusion_group(s),
             "pose": _fusion_pose(s),
+            "state": {
+                "lead": ld,
+                "follow": fd,
+                "lead_busy": s.lead_busy,
+                "follow_busy": s.follow_busy,
+                "in_sync": s.in_sync,
+            },
         })
 
     edges = []

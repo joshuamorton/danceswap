@@ -79,31 +79,51 @@
 
     <!-- Main 2-Column Workspace -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
-      <!-- Left: Interactive State Graph -->
-      <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col gap-2 min-w-0">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span class="font-medium">State Graph <span class="text-[var(--muted-foreground)] font-normal">(click = Start, Shift+click = End, drag = move)</span></span>
-          <div id="legend" class="flex flex-wrap items-center gap-2.5 text-xs"></div>
+      <!-- Left: Interactive State Graph + Full State Inspector -->
+      <div class="lg:col-span-7 flex flex-col gap-3 min-w-0">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col gap-2 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-medium">State Graph <span class="text-[var(--muted-foreground)] font-normal">(click = Start, Shift+click = End, drag = move)</span></span>
+            <div id="legend" class="flex flex-wrap items-center gap-2.5 text-xs"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input
+              id="stateSearchInput"
+              type="text"
+              autocomplete="off"
+              placeholder="Filter states by attribute (e.g. crossed outside-right, cruzada, open-v, trailing-back, #12)..."
+              class="flex-1 min-w-[200px] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] border border-[var(--border)] focus:border-[var(--primary)] focus:outline-none rounded-lg px-2.5 py-1 font-mono text-xs"
+            />
+            <span id="stateMatchCount" class="font-mono text-[var(--muted-foreground)] whitespace-nowrap"></span>
+          </div>
+          <div class="relative w-full h-[380px] sm:h-[460px] rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden">
+            <canvas id="graphCanvas" class="w-full h-full block cursor-grab"></canvas>
+            <div id="hoverTip" class="hidden pointer-events-none absolute top-2 left-2 max-w-[90%] px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-mono shadow-sm"></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+            <span id="selectedInfo" class="truncate">Click any node to inspect its state &amp; legal moves.</span>
+            <div class="flex items-center gap-2">
+              <button id="setAsEndBtn" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]">Set Hovered/Start as End</button>
+              <button id="resetLayoutBtn" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]">Reset Layout</button>
+            </div>
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <input
-            id="stateSearchInput"
-            type="text"
-            autocomplete="off"
-            placeholder="Filter states by attribute (e.g. crossed outside-right, cruzada, open-v, trailing-back, #12)..."
-            class="flex-1 min-w-[200px] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] border border-[var(--border)] focus:border-[var(--primary)] focus:outline-none rounded-lg px-2.5 py-1 font-mono text-xs"
-          />
-          <span id="stateMatchCount" class="font-mono text-[var(--muted-foreground)] whitespace-nowrap"></span>
-        </div>
-        <div class="relative w-full h-[380px] sm:h-[460px] rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden">
-          <canvas id="graphCanvas" class="w-full h-full block cursor-grab"></canvas>
-          <div id="hoverTip" class="hidden pointer-events-none absolute top-2 left-2 max-w-[90%] px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-mono shadow-sm"></div>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
-          <span id="selectedInfo" class="truncate">Click any node to inspect its state &amp; legal moves.</span>
-          <div class="flex items-center gap-2">
-            <button id="setAsEndBtn" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]">Set Hovered/Start as End</button>
-            <button id="resetLayoutBtn" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]">Reset Layout</button>
+
+        <!-- Full State Inspector Panel -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-medium">Full State</span>
+              <span id="fullStateNodeBadge" class="font-mono px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">#0</span>
+              <span id="fullStateGroupBadge" class="font-mono px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">parallel</span>
+              <span id="fullStateSystemBadge" class="font-mono px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">parallel system</span>
+            </div>
+            <span id="fullStateMoveSummary" class="font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="fullStateGrid" class="space-y-2 text-xs"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--border)] text-[11px] font-mono text-[var(--muted-foreground)]">
+            <span id="fullStateRawLabel" class="break-all"></span>
+            <span id="fullStateOutgoingCount" class="whitespace-nowrap"></span>
           </div>
         </div>
       </div>
@@ -391,10 +411,100 @@
       drawAll();
     }
 
+    const fullStateNodeBadge = document.getElementById('fullStateNodeBadge');
+    const fullStateGroupBadge = document.getElementById('fullStateGroupBadge');
+    const fullStateSystemBadge = document.getElementById('fullStateSystemBadge');
+    const fullStateMoveSummary = document.getElementById('fullStateMoveSummary');
+    const fullStateGrid = document.getElementById('fullStateGrid');
+    const fullStateRawLabel = document.getElementById('fullStateRawLabel');
+    const fullStateOutgoingCount = document.getElementById('fullStateOutgoingCount');
+
+    function renderKvGrid(entries, prevMap) {
+      const cells = entries.map(([k, v]) => {
+        const valStr = String(v);
+        const prevVal = prevMap && prevMap[k] !== undefined ? String(prevMap[k]) : null;
+        const changed = prevVal !== null && prevVal !== valStr;
+        const borderCls = changed ? 'border-[var(--primary)]' : 'border-[var(--border)]';
+        const valHtml = changed
+          ? `<span class="text-[var(--muted-foreground)] line-through mr-1">${prevVal}</span><span class="text-[var(--primary)] font-semibold">${valStr}</span>`
+          : `<span class="text-[var(--foreground)] font-medium">${valStr}</span>`;
+        return `<div class="px-2 py-1 rounded-lg bg-[var(--background)] border ${borderCls} flex flex-col gap-0.5 min-w-0">
+          <span class="text-[10px] uppercase tracking-wide text-[var(--muted-foreground)] truncate">${k}</span>
+          <span class="font-mono text-xs truncate">${valHtml}</span>
+        </div>`;
+      }).join('');
+      return `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5">${cells}</div>`;
+    }
+
+    function renderFullStatePanel() {
+      if (!fullStateGrid || !activeGraph) return;
+      const nodeId = activeSeq ? activeSeq.nodes[seqStep] : startId;
+      const prevNodeId = (activeSeq && seqStep > 0) ? activeSeq.nodes[seqStep - 1] : null;
+      const node = activeGraph.nodes[nodeId];
+      const prevNode = prevNodeId != null ? activeGraph.nodes[prevNodeId] : null;
+      if (!node) return;
+
+      const pal = getPalette();
+      const gColor = pal.groups[node.group] || pal.primary;
+      fullStateNodeBadge.textContent = `#${node.id}`;
+      fullStateGroupBadge.textContent = node.group;
+      fullStateGroupBadge.style.color = gColor;
+      fullStateGroupBadge.style.borderColor = gColor;
+
+      const pose = node.pose || {};
+      const systemLabel = pose.lead_foot && pose.follow_foot
+        ? (pose.lead_foot !== pose.follow_foot ? 'parallel system' : 'crossed system')
+        : '';
+      fullStateSystemBadge.textContent = systemLabel;
+      fullStateSystemBadge.classList.toggle('hidden', !systemLabel);
+
+      if (activeSeq && seqStep > 0) {
+        const mv = activeSeq.moves[seqStep - 1];
+        fullStateMoveSummary.textContent = `via ${mv.move} (${mv.motion || 'stop'}, ${mv.ticks || 2}t)`;
+      } else {
+        fullStateMoveSummary.textContent = activeSeq ? 'start state' : 'selected state';
+      }
+
+      const st = node.state;
+      const prevSt = prevNode ? prevNode.state : null;
+      let html = '';
+      if (activeGraph.kind === 'fusion' && st && st.lead && st.follow) {
+        const syncEntries = [
+          ['in_sync', st.in_sync],
+          ['lead_busy', `${st.lead_busy}t`],
+          ['follow_busy', `${st.follow_busy}t`],
+        ];
+        const prevSync = prevSt ? { in_sync: prevSt.in_sync, lead_busy: `${prevSt.lead_busy}t`, follow_busy: `${prevSt.follow_busy}t` } : null;
+        html += `<div class="space-y-1.5">
+          <div><div class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] mb-1">Lead State</div>${renderKvGrid(Object.entries(st.lead), prevSt ? prevSt.lead : null)}</div>
+          <div><div class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] mb-1">Follow State</div>${renderKvGrid(Object.entries(st.follow), prevSt ? prevSt.follow : null)}</div>
+          <div><div class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] mb-1">Timing &amp; Sync</div>${renderKvGrid(syncEntries, prevSync)}</div>
+        </div>`;
+      } else {
+        const entries = st ? Object.entries(st) : Object.entries(pose);
+        html += renderKvGrid(entries, prevSt || (prevNode ? prevNode.pose : null));
+      }
+
+      const outs = adjOut[nodeId] || [];
+      const uniqueMoves = [...new Set(outs.map(e => e.move))];
+      if (uniqueMoves.length > 0) {
+        const chips = uniqueMoves.slice(0, 14).map(m =>
+          `<span class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono text-[11px] text-[var(--muted-foreground)]">${m}</span>`
+        ).join('');
+        const extra = uniqueMoves.length > 14 ? `<span class="text-[11px] font-mono text-[var(--muted-foreground)]">+${uniqueMoves.length - 14} more</span>` : '';
+        html += `<div class="flex flex-wrap items-center gap-1 pt-0.5"><span class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] mr-1">Legal next:</span>${chips}${extra}</div>`;
+      }
+
+      fullStateGrid.innerHTML = html;
+      fullStateRawLabel.textContent = node.label;
+      fullStateOutgoingCount.textContent = `${outs.length} outgoing edges`;
+    }
+
     function updateBeatUI() {
       if (!activeSeq) {
         beatReadout.textContent = 'Beat 0 / 0';
         currentMoveBanner.textContent = `State: ${activeGraph.nodes[startId]?.label || ''}`;
+        renderFullStatePanel();
         return;
       }
       const total = activeSeq.moves.length;
@@ -406,6 +516,7 @@
         const nd = activeGraph.nodes[activeSeq.nodes[seqStep]];
         currentMoveBanner.textContent = `${seqStep}. ${mv.move} [${mv.motion || 'stop'}]  →  ${nd.short}`;
       }
+      renderFullStatePanel();
     }
 
     // Playback
